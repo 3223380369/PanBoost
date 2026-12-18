@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -304,10 +307,13 @@ fun AppTopBar(
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     TopAppBar(
-        modifier = modifier,
-        title = { Text(title, style = MaterialTheme.typography.titleLargeEmphasized) },
+        modifier = modifier.height(52.dp),
+        title = { Text(title, style = MaterialTheme.typography.titleMediumEmphasized) },
         navigationIcon = { if (navigationIcon != null) navigationIcon() },
         actions = { if (actions != null) actions() },
+        // edge-to-edge：顶栏只精确消费状态栏高度一次，压缩默认 64dp 高度，
+        // 消除标题上方的大块留白。
+        windowInsets = WindowInsets.statusBars,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onBackground,

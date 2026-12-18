@@ -3,6 +3,7 @@ package org.panboost
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
 import org.panboost.ui.PanBoostApp
 import org.panboost.ui.theme.PanBoostTheme
@@ -19,6 +20,9 @@ import org.panboost.ui.theme.PanBoostTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // v0.35：edge-to-edge——内容延伸到状态栏/导航栏，配合各页 AppTopBar
+        // 的 windowInsetsPadding 精确消费一次，消除标题上方的大块重复留白。
+        enableEdgeToEdge()
         setContent {
             PanBoostTheme {
                 PanBoostApp()

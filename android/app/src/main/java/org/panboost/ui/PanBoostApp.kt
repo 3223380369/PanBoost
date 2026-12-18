@@ -3,8 +3,11 @@ package org.panboost.ui
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.History
@@ -59,6 +62,7 @@ fun PanBoostApp() {
                     // v0.34：Expressive ShortNavigationBar 过高、胶囊横向撑得太宽，
                     // 换回标准 NavigationBar——高度更紧凑、5 项均分不拥挤。
                     NavigationBar(
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         tonalElevation = 0.dp,
