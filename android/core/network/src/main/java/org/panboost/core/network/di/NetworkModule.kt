@@ -312,6 +312,29 @@ object NetworkModule {
     ): org.panboost.core.network.Pan123ShareApi =
         retrofit.create(org.panboost.core.network.Pan123ShareApi::class.java)
 
+    /**
+     * v0.43：凭证校验专用 OkHttpClient——**不含 PanCookieInterceptor**。
+     * 校验时必须用请求显式带的候选凭证，绝不能被通用拦截器从账簿/WebView 罐
+     * 注入的旧凭证覆盖（否则「校验的」和「要存的」不是同一份，等于没校验）。
+     */
+    @Provides
+    @Singleton
+    @javax.inject.Named("verifier")
+    fun provideVerifierClient(): OkHttpClient =
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .build()
+
+    /** v0.43：真实网络凭证校验器。 */
+    @Provides
+    @Singleton
+    fun provideCredentialVerifier(
+        @javax.inject.Named("verifier") client: OkHttpClient,
+    ): org.panboost.core.network.CredentialVerifier =
+        org.panboost.core.network.CredentialVerifier(client)
+
     /** 直链下载请求体工厂（JSON {"fids":[...]}）。 */
     @Provides
     @Singleton

@@ -1,6 +1,8 @@
 package org.panboost.feature.login
 
 import android.annotation.SuppressLint
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -26,6 +28,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import org.panboost.core.network.CredentialVerifier
 import org.panboost.core.network.WebSpoofKit
 import org.panboost.core.ui.design.AppTheme
 
@@ -33,9 +36,12 @@ import org.panboost.core.ui.design.AppTheme
  * 通用网盘登录屏。
  *
  * v0.38：登录页就是一整块全屏 WebView——尺寸完全由系统 insets 动态决定
- * （fillMaxSize + statusBars padding），不再用硬编码顶栏/卡片/按钮去二次
- * 渲染登录界面。此前叠加的 Compose 层把官方登录页挤占/遮挡，导致所有网盘
- * 都进不去。凭证回填全部在 WebView 回调与只读 JS 里完成，不占任何 UI。
+ * （fillMaxSize + statusBars padding），不再用硬编码顶栏/卡片/按钮去二次渲染。
+ *
+ * v0.43：凭证采集从「onPageFinished 单次采集」升级为云析（YunX）验证过的
+ * 「轮询自动检测」架构——游客基线闸门 + 稳定采样 + 真实网络校验 + 校验节流。
+ * 关键：只有服务端账号接口确认凭证有效才返回账号页，根治「显示已登录但下载无效」
+ * 与游客/中间态 Cookie 被误存。校验由 ViewModel 的 suspend 方法执行。
  */
 @Composable
 fun LoginScreen(
@@ -55,10 +61,9 @@ fun LoginScreen(
         collectDomains = viewModel.pan.domains + loginHost(viewModel.pan.loginUrl),
         authKeys = viewModel.pan.authKeys,
         tokenPan = viewModel.pan.tokenKeys.isNotEmpty(),
-        loading = uiState.loading,
-        onCookie = viewModel::onLoginCookie,
-        onToken = viewModel::onLoginToken,
-        onManualCredential = viewModel::onManualCredential,
+        verifying = uiState.verifying,
+        onCookie = { viewModel.onLoginCookie(it) },
+        onToken = { viewModel.onLoginToken(it) },
     )
 }
 
@@ -79,45 +84,90 @@ internal fun LoginScreenContent(
     collectDomains: List<String>,
     authKeys: List<String>,
     tokenPan: Boolean = false,
-    loading: Boolean,
-    onCookie: (String) -> Unit,
-    onToken: (String) -> Unit = {},
-    onManualCredential: (String) -> Boolean = { false },
+    verifying: Boolean = false,
+    onCookie: suspend (String) -> CredentialVerifier.VerifyResult = { CredentialVerifier.VerifyResult.invalid("noop") },
+    onToken: suspend (String) -> CredentialVerifier.VerifyResult = { CredentialVerifier.VerifyResult.invalid("noop") },
 ) {
     val context = LocalContext.current
     // v0.41：按网盘动态选反指纹档位——只切换「呈现档位」，不动手机 IP 与设备真值。
-    //  桌面档（夸克/UC/阿里/迅雷/123/蓝奏）：桌面 UA + 对齐的桌面 Client Hints，
-    //    服务端按完整网页登录表单渲染，不再引流到「打开 APP / 下载客户端」。
-    //  移动档（百度/天翼）：移动 UA + 移动 Hints，这两家的移动登录页本就正常，
-    //    用桌面档反而触发「非正确来源」。
     val spoofProfile = remember(panKey) { WebSpoofKit.profileFor(panKey) }
     val loginUa = remember(panKey) {
         WebSpoofKit.userAgentFor(spoofProfile, mobileLikeUa(context))
     }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    var tokenCaptured by remember { mutableStateOf(false) }
 
-    // Token 型网盘：登录后 SPA 才把令牌写进 localStorage，页面不一定重载，
-    // 每 1.2s 轮询一次；纯只读 JS，不碰页面 DOM、不影响渲染。
-    if (tokenPan) {
-        LaunchedEffect(tokenCaptured) {
-            if (tokenCaptured) return@LaunchedEffect
-            while (true) {
-                delay(1_200)
-                val view = webView ?: continue
-                captureToken(view, panKey) { raw ->
-                    if (raw.isNotEmpty()) {
-                        tokenCaptured = true
-                        onToken(raw)
-                    }
-                }
+    // v0.43：轮询自动检测（云析架构）——游客基线 + 稳定采样 + 校验节流 + 失败凭证去重。
+    // 登录页已经 loggedIn 时轮询会随 Composable 离开而取消。
+    LaunchedEffect(panKey, webView, tokenPan) {
+        val view = webView ?: return@LaunchedEffect
+        val pollMs = 1_500L
+        val validateThrottleMs = 5_000L
+        val sameCredentialRetryMs = 10_000L
+        val stableTarget = if (panKey == "baidu") 2 else 1 // 百度 BDUSS 先到、STOKEN 后到——要连续 2 次
+
+        var guestBaseline: String? = null       // 页面刚打开时的游客凭证
+        var baselineReady = false               // 基线是否已记录（首次采样）
+        var lastCandidate = ""
+        var stableCount = 0
+        var lastValidateTs = 0L
+        var lastFailedCredential = ""
+        var lastFailedTs = 0L
+
+        while (true) {
+            delay(pollMs)
+            val v = webView ?: continue
+            if (verifying) continue // 校验在途：暂停采样，避免并发重复写库
+
+            // 采样候选凭证：Cookie 型读 CookieManager，Token 型读 storage
+            val candidate = if (tokenPan) {
+                captureTokenSync(v, panKey)
+            } else {
+                collectCookie(collectDomains).orEmpty()
             }
+            if (candidate.isBlank()) continue
+
+            // 游客基线闸门：第一次采到的凭证记为基线（可能只是游客态），
+            // 后续必须与基线不同才认为「登录动作发生」。
+            if (!baselineReady) {
+                guestBaseline = candidate
+                baselineReady = true
+                Log.i(TAG, "[$panKey] 游客基线已记录（${candidate.length} 字）")
+                continue
+            }
+            if (candidate == guestBaseline) continue
+            // 廉价预检：Cookie 型要求特征键齐全（不发网络请求）
+            if (!tokenPan && authKeys.isNotEmpty() &&
+                !authKeys.all { candidate.contains("$it=", ignoreCase = true) }
+            ) continue
+
+            // 稳定采样：同一份凭证连续出现 N 次才校验
+            if (candidate == lastCandidate) stableCount++ else {
+                lastCandidate = candidate
+                stableCount = 1
+            }
+            if (stableCount < stableTarget) continue
+
+            val now = System.currentTimeMillis()
+            // 同份凭证刚校验失败过：等凭证变化或超时再试
+            if (candidate == lastFailedCredential && now - lastFailedTs < sameCredentialRetryMs) continue
+            // 校验节流
+            if (now - lastValidateTs < validateThrottleMs) continue
+            lastValidateTs = now
+
+            Log.i(TAG, "[$panKey] 候选凭证稳定 ${stableCount} 次，提交真实校验（${candidate.length} 字）")
+            val result = if (tokenPan) onToken(candidate) else onCookie(candidate)
+            if (result.ok) {
+                Log.i(TAG, "[$panKey] 校验通过：${result.detail}——返回账号页")
+                return@LaunchedEffect
+            }
+            // 中间态/无效：记下继续轮询；conclusive=false（网络异常）也走这条，允许重试
+            lastFailedCredential = candidate
+            lastFailedTs = System.currentTimeMillis()
+            Log.w(TAG, "[$panKey] 校验未通过（${result.detail}, conclusive=${result.conclusive}）")
         }
     }
 
-    // 全屏 WebView：只消费状态栏高度（底部导航栏已由外层 innerPadding 处理）。
-    // 页面上零 Compose 覆盖层——官方登录框、验证码、二维码、滑块由页面自身
-    // 按设备宽度完整渲染，登录入口直接可见可点。
+    // 全屏 WebView：只消费状态栏高度。
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -133,15 +183,13 @@ internal fun LoginScreenContent(
                     settings.setSupportMultipleWindows(false)
                     // v0.41：settings 层反指纹，按档位动态对齐——只动 settings，不注入
                     // documentStartScript、不改 navigator.webdriver/screen（v0.33 实证会触发风控）。
-                    // 三件事：① 档位对应 UA；② Client Hints 品牌/平台与 UA 严格一致；
-                    // ③ 抑制 WebView 硬塞的 X-Requested-With: <包名>——这是服务端判定
-                    // 「内嵌 WebView → 打开 APP / 下载客户端 / 非正确来源」的直接依据。
-                    // 手机 IP / 设备真值全程保留，只切换「呈现档位」，不是伪造设备。
-                    WebViewSpoofSetup.apply(settings, spoofProfile, loginUa)
-                    // 视口按档位配套：桌面档用宽视口 + 整体缩放，让桌面登录表单（常为双栏）
-                    // 在手机屏上完整可见且不挤坏验证码；移动档用 device-width 原生视口。
-                    // 注意：不注入 WebSpoofKit.renderFixScript 的 width=520——那是 v0.32/v0.33
-                    // 实证挤坏验证码的元凶；这里改用系统原生缩放，用户可双指放大。
+                    // v0.43：UA 内核版本对齐（云析实证）——把 UA 的 Chrome 大版本改成内核真实版本，
+                    // 避免「UA 说 131、内核 155」的矛盾指纹被风控降分；client hints 同步对齐。
+                    WebViewSpoofSetup.apply(
+                        settings, spoofProfile, loginUa,
+                        WebViewSpoofSetup.engineChromeMajor(context),
+                    )
+                    // 视口按档位配套：桌面档宽视口+缩放，移动档原生视口；不注入 width=520。
                     val desktop = spoofProfile == WebSpoofKit.Profile.DESKTOP
                     settings.useWideViewPort = desktop
                     settings.loadWithOverviewMode = desktop
@@ -152,7 +200,22 @@ internal fun LoginScreenContent(
                     }
                     CookieManager.getInstance().setAcceptCookie(true)
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                    webChromeClient = WebChromeClient()
+                    // v0.43：诊断日志——页面内部 JS/XHR 失败是登录失败真因，WebViewClient 看不到。
+                    webChromeClient = object : WebChromeClient() {
+                        override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                            if (message.messageLevel() == ConsoleMessage.MessageLevel.WARNING ||
+                                message.messageLevel() == ConsoleMessage.MessageLevel.ERROR
+                            ) {
+                                Log.w(
+                                    TAG,
+                                    "[$panKey] console[${message.messageLevel()}] " +
+                                        "${message.sourceId()}:${message.lineNumber()} " +
+                                        message.message().take(200),
+                                )
+                            }
+                            return super.onConsoleMessage(message)
+                        }
+                    }
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(
                             view: WebView,
@@ -172,9 +235,7 @@ internal fun LoginScreenContent(
                             if (request.isForMainFrame) {
                                 val desc = error.description?.toString().orEmpty()
                                 val code = try { error.errorCode } catch (_: Exception) { -1 }
-                                // ERR_CLEARTEXT_NOT_PERMITTED(-102)/ERR_CONNECTION 等网络层错误，
-                                // 给可操作的提示而非让用户对着白屏。v0.40 已在 Manifest 放行明文，
-                                // 这里兜底：个别短链仍可能失败，引导用账号页粘贴凭证。
+                                Log.w(TAG, "[$panKey] page_error code=$code $desc ${request.url}")
                                 val tip = if (code == -102 || desc.contains("CLEARTEXT", ignoreCase = true)) {
                                     "登录页含不安全链接被拦截，请更新到最新版；仍失败请在账号页用「粘贴」登录"
                                 } else {
@@ -186,31 +247,14 @@ internal fun LoginScreenContent(
 
                         override fun onPageFinished(view: WebView, url: String?) {
                             super.onPageFinished(view, url)
+                            Log.i(TAG, "[$panKey] page_finished $url")
                             if (panKey == "baidu") {
                                 checkBaiduRisk(view) { msg ->
-                                    if (msg.isNotEmpty()) {
-                                        Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
-                                    }
+                                    if (msg.isNotEmpty()) Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
                                 }
                             }
-                            if (tokenPan) {
-                                captureToken(view, panKey) { raw ->
-                                    if (raw.isNotEmpty()) onToken(raw)
-                                }
-                                return@onPageFinished
-                            }
-                            val cookie = collectCookie(collectDomains)
-                            if (cookie.isNullOrEmpty()) return@onPageFinished
-                            val hit = authKeys.isEmpty() ||
-                                authKeys.all { cookie.contains("$it=", ignoreCase = true) }
-                            if (!hit) return@onPageFinished
-                            // v0.42：采到凭证就立即返回账号页——不再 loadUrl(homeUrl)。
-                            // 网盘主页都是重前端 SPA，在 WebView 里普遍白屏，而「返回账号页」
-                            // 依赖跳转后的二次 onPageFinished，一旦白屏就永久卡住——这正是
-                            // 「登录完成就白屏」的根因（夸克/UC 能用只因侥幸没白屏/压根没跳）。
-                            // 登录的目标只是「存凭证 + 回账号页」，无需渲染网盘主页；
-                            // STOKEN 等会话 Cookie 由后续 OkHttp 请求自动续期补回。
-                            onCookie(cookie)
+                            // v0.43：不再在 onPageFinished 直接采集——统一交给上面的轮询做
+                            // （游客基线/稳定采样/真实校验都在轮询里）。
                         }
                     }
                     webView = this
@@ -221,6 +265,8 @@ internal fun LoginScreenContent(
         )
     }
 }
+
+private const val TAG = "PanBoost-Login"
 
 /**
  * 多域 Cookie 合并采集。
@@ -247,20 +293,24 @@ private fun collectCookie(domains: List<String>): String? {
 }
 
 /**
- * Token 型网盘采集：扫 localStorage + sessionStorage 全部键值，
- * 原样 JSON 回传，由 ViewModel/TokenKit 按网盘解析。
+ * Token 型网盘同步采集：扫 localStorage + sessionStorage 全部键值，原样 JSON 回传。
+ * 轮询里同步调用——evaluateJavascript 的回调在 WebView 线程，这里用一个简洁的
+ * 阻塞等待把它转成同步（轮询已经在后台协程里，阻塞不卡 UI）。
  */
-private fun captureToken(view: WebView, panKey: String, onResult: (String) -> Unit) {
+private fun captureTokenSync(view: WebView, panKey: String): String {
+    var result = ""
+    val latch = java.util.concurrent.CountDownLatch(1)
     view.evaluateJavascript(TOKEN_SCAN_JS) { raw ->
         val payload = raw?.trim()?.trim('"') ?: ""
-        // v0.42：去掉 hasCredentialFor 前置白名单——它是第二道键名判断，网盘一改版
-        //（如 123 的 authorization、阿里 token JSON 结构变化）就漏抓，导致登录成功后
-        // 令牌明明在 storage 里却采不到、页面卡在 SPA 白屏。payload 已由 TOKEN_SCAN_JS
-        // 限定在凭证类键名内，是否真有效交给 LoginViewModel.extractToken/TokenKit 权威解析：
-        // 解析失败返回 null → 不入库不导航，安全；解析成功才 onToken 返回账号页。
-        val usable = payload.isNotBlank() && payload != "{}" && payload != "\"{}\""
-        onResult(if (usable) payload else "")
+        result = if (payload.isNotBlank() && payload != "{}" && payload != "\"{}\"") payload else ""
+        latch.countDown()
     }
+    try {
+        latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+    }
+    return result
 }
 
 /** 通用 storage 扫描脚本：返回键值平面对象 JSON。 */
@@ -294,8 +344,7 @@ private const val TOKEN_SCAN_JS = """
 
 /**
  * 把 WebView 默认 UA 洗成"普通手机 Chrome"。
- * 去掉 `; wv`（WebView 标记）、` Version/4.0` 与 Build 号，保留真实内核版本——
- * 这样 UA 与引擎的 Sec-CH-UA / navigator.platform 一致。
+ * 去掉 `; wv`（WebView 标记）、` Version/4.0` 与 Build 号，保留真实内核版本。
  */
 private fun mobileLikeUa(context: android.content.Context): String {
     val def = runCatching { android.webkit.WebSettings.getDefaultUserAgent(context) }.getOrDefault("")
@@ -335,8 +384,6 @@ private fun LoginScreenPreview() {
             loginUrl = "https://pan.quark.cn/",
             collectDomains = listOf("quark.cn", "pan.quark.cn"),
             authKeys = listOf("__pus", "__puus"),
-            loading = false,
-            onCookie = {},
         )
     }
 }

@@ -27,12 +27,32 @@ internal object WebViewSpoofSetup {
     /**
      * 把 WebView 的 UA / UA metadata / X-Requested-With allow-list 全部对齐到 [profile]。
      * 必须在 WebView 首次 loadUrl 之前调用。
+     *
+     * v0.43（云析实证）：[engineChromeMajor] 是内核**真实** Chrome 大版本。
+     * 模板 UA 里写死的版本（如 131）若与内核（如 155）不符，服务端一次能力探测就能看穿
+     * 「UA 版本错位」这一伪装指纹并给风控降分。这里把 UA 与 client hints 一并改写成真实版本，
+     * 两者始终一致——真实浏览器永远不会出现版本错位。
      */
-    fun apply(settings: WebSettings, profile: WebSpoofKit.Profile, ua: String) {
-        settings.userAgentString = ua
-        applyUserAgentMetadata(settings, profile, ua)
+    fun apply(
+        settings: WebSettings,
+        profile: WebSpoofKit.Profile,
+        ua: String,
+        engineChromeMajor: String? = null,
+    ) {
+        val alignedUa = if (engineChromeMajor.isNullOrBlank()) {
+            ua
+        } else {
+            ua.replace(Regex("Chrome/\\d+"), "Chrome/$engineChromeMajor")
+        }
+        settings.userAgentString = alignedUa
+        applyUserAgentMetadata(settings, profile, alignedUa)
         suppressRequestedWith(settings)
     }
+
+    /** 读取 WebView 内核真实的 Chrome 大版本（如 155），取不到返回 null。 */
+    fun engineChromeMajor(context: android.content.Context): String? = runCatching {
+        Regex("Chrome/(\\d+)").find(WebSettings.getDefaultUserAgent(context))?.groupValues?.getOrNull(1)
+    }.getOrNull()
 
     /**
      * 用 [androidx.webkit.WebSettingsCompat.setUserAgentMetadata] 让 WebView 自身发出的
