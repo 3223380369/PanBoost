@@ -128,16 +128,27 @@ internal fun AccountsScreenContent(
         }
     }
 
-    if (uiState.pasteDialogFor != null) {
-        val panName = PanCatalog.byKey(uiState.pasteDialogFor!!)?.name.orEmpty()
+    uiState.pasteDialogFor?.let { pasteKey ->
+        val panInfo = PanCatalog.byKey(pasteKey)
+        val panName = panInfo?.name.orEmpty()
+        // v0.40：Token 型网盘（阿里/迅雷/123）粘贴的是令牌/storage JSON，不是 Cookie
+        val isTokenPan = panInfo?.tokenKeys?.isNotEmpty() == true
         AlertDialog(
             onDismissRequest = { onIntent(AccountsIntent.ClosePasteDialog) },
-            title = { Text("粘贴 Cookie（$panName）", fontWeight = FontWeight.Bold) },
+            title = { Text("粘贴凭证（$panName）", fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = uiState.pasteValue,
                     onValueChange = { onIntent(AccountsIntent.PasteValueChanged(it)) },
-                    label = { Text("浏览器登录后复制的完整 Cookie 串") },
+                    label = {
+                        Text(
+                            if (isTokenPan) {
+                                "令牌或完整 storage JSON（如 authorToken / refresh_token / credentials_…）"
+                            } else {
+                                "浏览器登录后复制的完整 Cookie 串"
+                            }
+                        )
+                    },
                     minLines = 3,
                     maxLines = 6,
                     shape = RoundedCornerShape(Metrics.tile),

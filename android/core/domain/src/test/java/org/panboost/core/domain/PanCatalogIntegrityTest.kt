@@ -66,4 +66,25 @@ class PanCatalogIntegrityTest {
         }
         assertEquals(null, PanCatalog.byKey("not-exist"))
     }
+
+    /**
+     * v0.40：Token 型网盘（登录态在 localStorage，靠令牌而非 Cookie 回填）
+     * 是登录页采集与账号页粘贴兜底的分流依据——登录页据此决定扫 storage，
+     * 账号页据此决定粘贴走 setToken 而非 setCookie。钉死这份分类，
+     * 防止目录误改导致「阿里/迅雷/123 粘贴 Cookie 永远存不进去」回归。
+     */
+    @Test
+    fun tokenBasedPans_areExactlyTheThreeStorageBasedOnes() {
+        val tokenPans = PanCatalog.all.filter { it.tokenKeys.isNotEmpty() }
+            .map { it.key }.toSet()
+        assertEquals(setOf("alipan", "xunlei", "pan123"), tokenPans)
+        // 这三家必须真的声明了令牌键；其余家必须为空（纯 Cookie 型）
+        for (pan in PanCatalog.all) {
+            if (pan.key in tokenPans) {
+                assertTrue("${pan.key} tokenKeys 不能为空", pan.tokenKeys.isNotEmpty())
+            } else {
+                assertTrue("${pan.key} 不应声明 tokenKeys", pan.tokenKeys.isEmpty())
+            }
+        }
+    }
 }

@@ -123,8 +123,15 @@ internal fun LoginScreenContent(
                     settings.databaseEnabled = true
                     settings.javaScriptCanOpenWindowsAutomatically = true
                     settings.setSupportMultipleWindows(false)
-                    // 干净的移动 UA（去掉 wv/Version 标记），页面按设备宽度原生渲染
-                    settings.userAgentString = loginUa
+                    // v0.40：settings 层反指纹——只做「移动档」三件事：
+                    //  ① 干净的移动 UA（去 wv/Version）；
+                    //  ② Client Hints 从 WebView 默认的「Android WebView」品牌对齐成真实手机 Chrome；
+                    //  ③ 抑制 WebView 硬塞的 X-Requested-With: <包名>。
+                    // 服务端据此判定「内嵌 WebView」而把登录页降级成「打开 APP / 下载客户端 /
+                    // 非正确来源 / 风控」——这是此前多家网盘都登不上的直接根因。
+                    // 只动 settings，不改视口、不注入 documentStartScript：避免 v0.33 实证的
+                    // width=520 挤坏验证码、改 navigator.webdriver/screen 触发风控。
+                    WebViewSpoofSetup.apply(settings, WebSpoofKit.Profile.MOBILE, loginUa)
                     // 视口宽度交给页面自己的 <meta viewport> 决定（动态适配），
                     // 不硬编码 useWideViewPort / width=520 之类参数。
                     settings.useWideViewPort = false
@@ -151,11 +158,16 @@ internal fun LoginScreenContent(
                             super.onReceivedError(view, request, error)
                             if (request.isForMainFrame) {
                                 val desc = error.description?.toString().orEmpty()
-                                Toast.makeText(
-                                    ctx,
-                                    "页面加载失败${if (desc.isBlank()) "" else "（$desc）"}，请检查网络后重试",
-                                    Toast.LENGTH_LONG,
-                                ).show()
+                                val code = try { error.errorCode } catch (_: Exception) { -1 }
+                                // ERR_CLEARTEXT_NOT_PERMITTED(-102)/ERR_CONNECTION 等网络层错误，
+                                // 给可操作的提示而非让用户对着白屏。v0.40 已在 Manifest 放行明文，
+                                // 这里兜底：个别短链仍可能失败，引导用账号页粘贴凭证。
+                                val tip = if (code == -102 || desc.contains("CLEARTEXT", ignoreCase = true)) {
+                                    "登录页含不安全链接被拦截，请更新到最新版；仍失败请在账号页用「粘贴」登录"
+                                } else {
+                                    "页面加载失败${if (desc.isBlank()) "" else "（$desc）"}，请检查网络后重试"
+                                }
+                                Toast.makeText(ctx, tip, Toast.LENGTH_LONG).show()
                             }
                         }
 

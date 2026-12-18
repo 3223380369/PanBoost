@@ -11,13 +11,17 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
+    <!-- v0.40：UC 等网盘登录链路含 http:// 明文短链（如 su.uc.cn），
+         targetSdk 36 默认禁止明文导致 WebView 报 ERR_CLEARTEXT_NOT_PERMITTED。
+         登录 WebView 必须放行明文，否则这些网盘连登录页都打不开。 -->
     <application
         android:name="org.panboost.PanBoostApplication"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="盘加速"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PanBoost">
+        android:theme="@style/Theme.PanBoost"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name="org.panboost.MainActivity"

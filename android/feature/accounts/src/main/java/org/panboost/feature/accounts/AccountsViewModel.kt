@@ -9,9 +9,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import org.panboost.core.domain.AccountRepository
+import org.panboost.core.domain.PanCatalog
 import org.panboost.core.network.BaiduDriveRepository
 import org.panboost.core.network.CookieKit
+import org.panboost.core.network.TokenKit
 import javax.inject.Inject
 
 /**
@@ -116,7 +119,42 @@ class AccountsViewModel @Inject constructor(
 
     private fun savePaste() {
         val panKey = _dialog.value.panKey ?: return
-        val value = CookieKit.sanitize(_dialog.value.value)
+        val raw = _dialog.value.value.trim()
+        if (raw.isEmpty()) {
+            _snackbar.value = "请先粘贴凭证内容"
+            return
+        }
+        // v0.40：Token 型网盘（阿里/迅雷/123）的登录态在 localStorage，根本没有
+        // Cookie 可粘贴——此前这里一律 setCookie，导致这几家「粘贴也存不进去」。
+        // 复用与登录页同一条 TokenKit 解析路径，按网盘分流。
+        if (PanCatalog.byKey(panKey)?.tokenKeys?.isNotEmpty() == true) {
+            val storageJson = if (raw.startsWith("{")) {
+                raw
+            } else {
+                // 裸 token 包成对应键，交给 extractToken 统一校验
+                when (panKey) {
+                    "alipan" -> JSONObject().put("token", raw).toString()
+                    "pan123" -> JSONObject().put("authorToken", raw).toString()
+                    "xunlei" -> JSONObject().put(
+                        "credentials_${TokenKit.WEB_CLIENT_ID}", raw
+                    ).toString()
+                    else -> raw
+                }
+            }
+            val token = extractToken(panKey, storageJson)
+            if (token == null) {
+                _snackbar.value = "Token 解析失败——请粘贴完整的 storage JSON 或有效令牌"
+                appLog.warn("accounts", "[$panKey] 手动粘贴 Token 解析失败（${raw.take(60)}）")
+                return
+            }
+            accounts.setToken(panKey, token)
+            _dialog.update { DialogState() }
+            _snackbar.value = "令牌已保存 ✓"
+            appLog.info("accounts", "[$panKey] 手动粘贴 Token 入库（${token.length} 字）")
+            return
+        }
+        // Cookie 型网盘：原清洗 + 校验逻辑不变
+        val value = CookieKit.sanitize(raw)
         if (value.isEmpty()) {
             _snackbar.value = "没有解析到有效 Cookie 键值——请粘贴 BDUSS=…; … 形态的完整串"
             return
@@ -139,6 +177,24 @@ class AccountsViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** 与 LoginViewModel.extractToken 同规格：按网盘解析 storage JSON / 裸令牌。 */
+    private fun extractToken(panKey: String, storageJson: String): String? = when (panKey) {
+        "alipan" -> TokenKit.alipanRefreshToken(
+            runCatching { JSONObject(storageJson).optString("token") }.getOrDefault("")
+        )
+        "xunlei" -> TokenKit.xunleiCredentials(storageJson)?.toString()
+        "pan123" -> {
+            val obj = runCatching { JSONObject(storageJson) }.getOrNull()
+            val keys = listOf("authorToken", "authorization", "token", "at")
+            keys.firstNotNullOfOrNull { k ->
+                obj?.optString(k)?.takeIf { it.length > 20 }?.let {
+                    TokenKit.pan123Token(it)
+                }
+            }
+        }
+        else -> null
     }
 
     private data class DialogState(
