@@ -125,18 +125,13 @@ internal fun LoginScreenContent(
                 modifier = Modifier.padding(horizontal = Metrics.screenPad, vertical = Metrics.gapSmall),
             )
             var webView by remember { mutableStateOf<WebView?>(null) }
-            // v0.28：按网盘选伪装档位，预生成 UA / 注入脚本 / 主文档拦截器。
-            // 目标：让页面 JS 与服务端看到的都是"真实桌面 Chrome"画像，
-            // 消除 v0.24 只改 UA 导致的"UA=桌面、Client Hints=安卓"矛盾指纹。
-            val spoofProfile = remember(panKey) { WebSpoofKit.profileFor(panKey) }
             val localContext = LocalContext.current
-            val spoofUa = remember(panKey) {
-                WebSpoofKit.userAgentFor(spoofProfile, mobileLikeUa(localContext))
-            }
-            // v0.31：不再用 OkHttp 重发主文档注入脚本——那会重写 HTML、破坏 SPA
-            // 的 <script> 执行（123/yun.123pan.cn 白屏的直接原因）。改为只靠
-            // settings 层 UA metadata（覆盖 XHR/iframe）+ 加载后 evaluateJavascript
-            // 补指纹，页面由 WebView 原生加载，不被改写。
+            // v0.32 登录页纯净化：用真实移动 UA + device-width 视口，零脚本注入、
+            // 零 UA metadata 伪装。原因（真机截图证实）：桌面 UA + width=520 强制
+            // 视口把官方登录页塞进窄视口，验证码/滑块/二维码被挤压残缺；
+            // documentStartScript 改 navigator.webdriver / screen 又触发风控。
+            // 官方登录页只需原生完整渲染，让它自己的验证组件正常工作。
+            val loginUa = remember(panKey) { mobileLikeUa(localContext) }
             // v0.24：百度登录页风控提示（检测到"环境存在风险"时给出可操作的兜底指引）
             var riskHint by remember { mutableStateOf("") }
             // v0.27：Token 型网盘不能只靠 onPageFinished 扫一次——
@@ -176,13 +171,12 @@ internal fun LoginScreenContent(
                             settings.databaseEnabled = true
                             settings.javaScriptCanOpenWindowsAutomatically = true
                             settings.setSupportMultipleWindows(false)
-                            // v0.30：settings 层统一 UA + UA metadata + X-Requested-With
-                            // allow-list（同一份 spoofUa/档位）。相比 v0.29 只在主文档重发
-                            // 时改 Client Hints，这里覆盖 WebView 自身发出的 XHR/iframe，
-                            // 消除「UA=Windows、Client Hints=Android」的矛盾指纹。
-                            WebViewSpoofSetup.apply(settings, spoofProfile, spoofUa)
-                            settings.useWideViewPort = true
-                            settings.loadWithOverviewMode = true
+                            // v0.32：登录页不伪装桌面、不改 UA metadata、不改视口宽度——
+                            // 只设一个干净的移动 UA（去掉 wv/Version），页面按设备宽度原生
+                            // 渲染，验证条/滑块/二维码才能完整显示。
+                            settings.userAgentString = loginUa
+                            settings.useWideViewPort = false
+                            settings.loadWithOverviewMode = false
                             CookieManager.getInstance().setAcceptCookie(true)
                             // 登录域（passport）与网盘域（pan）跨子域共享
                             // Cookie——不放开第三方 Cookie，BDUSS 可能写不进去
@@ -224,15 +218,9 @@ internal fun LoginScreenContent(
 
                                 override fun onPageFinished(view: WebView, url: String?) {
                                     super.onPageFinished(view, url)
-                                    // v0.31：页面由 WebView 原生加载后，再注入指纹脚本
-                                    //（覆盖 navigator.userAgentData/chrome/plugins 等）与
-                                    // 渲染修补脚本。不再重写 HTML，SPA 的 <script> 得以正常执行。
-                                    view.evaluateJavascript(
-                                        "(${WebSpoofKit.documentStartScript(spoofProfile, spoofUa)})", null,
-                                    )
-                                    view.evaluateJavascript(
-                                        WebSpoofKit.renderFixScript(spoofProfile), null,
-                                    )
+                                    // v0.32：不再注入任何指纹/渲染脚本——那会污染官方登录页的
+                                    // DOM/CSS，导致验证条、滑块、二维码显示残缺并触发风控。
+                                    // 只保留只读的令牌扫描与百度风险提示（不改页面）。
                                     if (panKey == "baidu") checkBaiduRisk(view) { msg ->
                                         riskHint = msg
                                     }

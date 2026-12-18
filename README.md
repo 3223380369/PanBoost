@@ -24,15 +24,10 @@ Android 原生网盘加速下载器。登录网盘或粘贴分享链接，多线
 - **稳定性**：`DownloadGuard` 脏响应防护、连接看门狗、`RetryAfter` 限流退避、`CrashReporter` 落盘
 - **登录**：通用 WebView 登录屏，多域 Cookie 合并采集；`PanCatalog` 数据驱动（登录 URL / 采集域 / 特征键 / 令牌键）
 - **登录凭证**：三条通路——
-  - 扫码/网页登录登录页 → 轮询 `localStorage`/`sessionStorage`/Cookie 自动抓取凭证回填（`captureToken` 按网盘特征键判定）
+  - 网页登录 → 轮询 `localStorage`/`sessionStorage`/Cookie 自动抓取凭证回填（`captureToken` 按网盘特征键判定，只读不改页面）
   - 手动粘贴凭证回填（令牌或 Cookie），`LoginGuide` 提供每家精确的凭证获取步骤
   - 官方入口：一键在系统浏览器打开官方登录页/授权页
-- **反 WebView 指纹**（`WebSpoofKit` + `WebViewSpoofSetup`）：
-  - 页面由 WebView 原生加载，加载完成后注入指纹脚本，不重写 HTML（避免破坏 SPA 的 `<script>` 执行导致白屏）
-  - UA 与 Client Hints（`Sec-CH-UA` 系）按档位对齐，桌面 Chrome / 移动 Android 两套画像
-  - WebView settings 层 `setUserAgentMetadata` + `setRequestedWithHeaderOriginAllowList`，覆盖 XHR/iframe 请求
-  - JS 注入补齐 `navigator.userAgentData` / `window.chrome` / `plugins` / `mimeTypes` / WebGL / `webdriver` / screen 指纹
-  - 页面渲染修补脚本，修正 WebView 内 body 0 高白屏与 iframe 裁切
+- **登录页原生渲染**：登录 WebView 用干净的移动 UA、按设备宽度原生加载，不重写 HTML、不注入指纹或渲染脚本——官方登录页的验证码、滑块、二维码由其自身完整渲染，避免注入 CSS/JS 造成控件残缺与风控误判
 
 ## 构建
 
