@@ -3,6 +3,7 @@ package org.panboost.feature.logs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -109,6 +110,7 @@ fun LogsScreen(
             }
         },
         containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0),
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             SoftCard(modifier = Modifier.padding(horizontal = Metrics.screenPad, vertical = Metrics.gap)) {

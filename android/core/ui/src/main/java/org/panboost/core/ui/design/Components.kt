@@ -36,8 +36,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -306,19 +304,27 @@ fun AppTopBar(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    TopAppBar(
-        modifier = modifier,
-        title = { Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1) },
-        navigationIcon = { if (navigationIcon != null) navigationIcon() },
-        actions = { if (actions != null) actions() },
-        // edge-to-edge：顶栏只精确消费状态栏高度一次，压缩默认 64dp 高度，
-        // 消除标题上方的大块留白。
-        windowInsets = WindowInsets.statusBars,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent,
-            titleContentColor = MaterialTheme.colorScheme.onBackground,
-        ),
-    )
+    // 全动态顶栏：用 Row 自行布局，高度完全由内容决定（无硬编码 64dp），
+    // 只用 windowInsetsPadding(statusBars) 精确避让状态栏一次。
+    // 替代 TopAppBar——后者默认 64dp 固定高度 + 内部 padding 造成顶部大留白。
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (navigationIcon != null) navigationIcon()
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+        if (actions != null) actions()
+    }
 }
 
 /**
