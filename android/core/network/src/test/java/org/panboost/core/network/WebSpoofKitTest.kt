@@ -24,6 +24,10 @@ class WebSpoofKitTest {
         assertEquals(WebSpoofKit.Profile.DESKTOP, WebSpoofKit.profileFor("alipan"))
         assertEquals(WebSpoofKit.Profile.DESKTOP, WebSpoofKit.profileFor("xunlei"))
         assertEquals(WebSpoofKit.Profile.DESKTOP, WebSpoofKit.profileFor("pan123"))
+        // v0.41：夸克/UC/蓝奏也走桌面档拿完整登录表单，避免被引流「打开 APP」
+        assertEquals(WebSpoofKit.Profile.DESKTOP, WebSpoofKit.profileFor("quark"))
+        assertEquals(WebSpoofKit.Profile.DESKTOP, WebSpoofKit.profileFor("uc"))
+        assertEquals(WebSpoofKit.Profile.DESKTOP, WebSpoofKit.profileFor("lanzou"))
     }
 
     @Test

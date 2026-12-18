@@ -85,7 +85,15 @@ internal fun LoginScreenContent(
     onManualCredential: (String) -> Boolean = { false },
 ) {
     val context = LocalContext.current
-    val loginUa = remember(panKey) { mobileLikeUa(context) }
+    // v0.41：按网盘动态选反指纹档位——只切换「呈现档位」，不动手机 IP 与设备真值。
+    //  桌面档（夸克/UC/阿里/迅雷/123/蓝奏）：桌面 UA + 对齐的桌面 Client Hints，
+    //    服务端按完整网页登录表单渲染，不再引流到「打开 APP / 下载客户端」。
+    //  移动档（百度/天翼）：移动 UA + 移动 Hints，这两家的移动登录页本就正常，
+    //    用桌面档反而触发「非正确来源」。
+    val spoofProfile = remember(panKey) { WebSpoofKit.profileFor(panKey) }
+    val loginUa = remember(panKey) {
+        WebSpoofKit.userAgentFor(spoofProfile, mobileLikeUa(context))
+    }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var tokenCaptured by remember { mutableStateOf(false) }
 
@@ -123,19 +131,25 @@ internal fun LoginScreenContent(
                     settings.databaseEnabled = true
                     settings.javaScriptCanOpenWindowsAutomatically = true
                     settings.setSupportMultipleWindows(false)
-                    // v0.40：settings 层反指纹——只做「移动档」三件事：
-                    //  ① 干净的移动 UA（去 wv/Version）；
-                    //  ② Client Hints 从 WebView 默认的「Android WebView」品牌对齐成真实手机 Chrome；
-                    //  ③ 抑制 WebView 硬塞的 X-Requested-With: <包名>。
-                    // 服务端据此判定「内嵌 WebView」而把登录页降级成「打开 APP / 下载客户端 /
-                    // 非正确来源 / 风控」——这是此前多家网盘都登不上的直接根因。
-                    // 只动 settings，不改视口、不注入 documentStartScript：避免 v0.33 实证的
-                    // width=520 挤坏验证码、改 navigator.webdriver/screen 触发风控。
-                    WebViewSpoofSetup.apply(settings, WebSpoofKit.Profile.MOBILE, loginUa)
-                    // 视口宽度交给页面自己的 <meta viewport> 决定（动态适配），
-                    // 不硬编码 useWideViewPort / width=520 之类参数。
-                    settings.useWideViewPort = false
-                    settings.loadWithOverviewMode = false
+                    // v0.41：settings 层反指纹，按档位动态对齐——只动 settings，不注入
+                    // documentStartScript、不改 navigator.webdriver/screen（v0.33 实证会触发风控）。
+                    // 三件事：① 档位对应 UA；② Client Hints 品牌/平台与 UA 严格一致；
+                    // ③ 抑制 WebView 硬塞的 X-Requested-With: <包名>——这是服务端判定
+                    // 「内嵌 WebView → 打开 APP / 下载客户端 / 非正确来源」的直接依据。
+                    // 手机 IP / 设备真值全程保留，只切换「呈现档位」，不是伪造设备。
+                    WebViewSpoofSetup.apply(settings, spoofProfile, loginUa)
+                    // 视口按档位配套：桌面档用宽视口 + 整体缩放，让桌面登录表单（常为双栏）
+                    // 在手机屏上完整可见且不挤坏验证码；移动档用 device-width 原生视口。
+                    // 注意：不注入 WebSpoofKit.renderFixScript 的 width=520——那是 v0.32/v0.33
+                    // 实证挤坏验证码的元凶；这里改用系统原生缩放，用户可双指放大。
+                    val desktop = spoofProfile == WebSpoofKit.Profile.DESKTOP
+                    settings.useWideViewPort = desktop
+                    settings.loadWithOverviewMode = desktop
+                    if (desktop) {
+                        settings.setSupportZoom(true)
+                        settings.builtInZoomControls = true
+                        settings.displayZoomControls = false
+                    }
                     CookieManager.getInstance().setAcceptCookie(true)
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webChromeClient = WebChromeClient()
