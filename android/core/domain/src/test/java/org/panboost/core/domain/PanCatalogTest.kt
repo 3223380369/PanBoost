@@ -80,7 +80,7 @@ class PanCatalogTest {
             "tianyi" to "https://cloud.189.cn/web/login.html",
             "xunlei" to "https://pan.xunlei.com/",
             "pan123" to "https://www.123pan.com/Open/",
-            "lanzou" to "https://pc.woozooo.com/account.php?action=login",
+            "lanzou" to "https://accounts.woozooo.com/accounts.php?action=login&ref=pc.woozooo.com",
         )
         expected.forEach { (key, url) ->
             assertEquals("$key 登录地址", url, PanCatalog.byKey(key)?.loginUrl)

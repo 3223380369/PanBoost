@@ -8,6 +8,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.panboost.core.network.WebSpoofKit
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -115,9 +116,23 @@ internal fun LoginScreenContent(
                 )
             }
             val guide = remember(panKey) { LoginGuide.guideFor(panKey) }
-            // v0.34：去掉与顶部 AppTopBar 重复的 GradientHeroCard——它占了近 1/4 屏，
-            // 把官方登录页的 WebView 挤到下半屏，登录入口被推下去甚至看不见。
-            // 改成一行紧凑提示，WebView 占满剩余空间，登录页从顶部开始完整显示。
+            val localContext = LocalContext.current
+            // v0.36：官方登录页在 WebView 里常常白屏 / 只给「打开 APP」/ SPA 空壳
+            //（阿里 sign-in 是 gzip SPA、蓝奏是 JS 跳转壳），用户点进来看不到登录入口。
+            // 把「用系统浏览器登录」做成顶部主入口——浏览器环境完整、能过风控，
+            // 登录成功后回本页粘贴凭证（或自动回填）。WebView 仅作辅助。
+            val openOfficial: () -> Unit = {
+                guide.officialUrl?.let { url ->
+                    runCatching {
+                        localContext.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(url),
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                }
+            }
             androidx.compose.material3.Surface(
                 shape = RoundedCornerShape(Metrics.tile),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
@@ -125,16 +140,27 @@ internal fun LoginScreenContent(
                     .fillMaxWidth()
                     .padding(horizontal = Metrics.screenPad, vertical = 4.dp),
             ) {
-                Text(
-                    guide.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 2,
+                Column(
                     modifier = Modifier.padding(horizontal = Metrics.cardInner, vertical = 8.dp),
-                )
+                    verticalArrangement = Arrangement.spacedBy(Metrics.gapSmall),
+                ) {
+                    Text(
+                        guide.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 2,
+                    )
+                    if (guide.officialUrl != null) {
+                        androidx.compose.material3.Button(
+                            onClick = openOfficial,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("用系统浏览器登录 $panName（推荐）")
+                        }
+                    }
+                }
             }
             var webView by remember { mutableStateOf<WebView?>(null) }
-            val localContext = LocalContext.current
             // v0.32 登录页纯净化：用真实移动 UA + device-width 视口，零脚本注入、
             // 零 UA metadata 伪装。原因（真机截图证实）：桌面 UA + width=520 强制
             // 视口把官方登录页塞进窄视口，验证码/滑块/二维码被挤压残缺；
@@ -319,24 +345,7 @@ internal fun LoginScreenContent(
             ) {
                 Text("粘贴凭证回填 · ${guide.pasteLabel}")
             }
-            if (guide.officialUrl != null) {
-                TextButton(
-                    onClick = {
-                        runCatching {
-                            val intent = android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse(guide.officialUrl),
-                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                            localContext.startActivity(intent)
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Metrics.screenPad),
-                ) {
-                    Text(guide.officialLabel)
-                }
-            }
+            // v0.36：官网入口已提到顶部主按钮，这里不再重复。
             if (showPaste) {
                 AlertDialog(
                     onDismissRequest = { showPaste = false },

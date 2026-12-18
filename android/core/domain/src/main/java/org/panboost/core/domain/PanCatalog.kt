@@ -107,13 +107,13 @@ object PanCatalog {
         ),
         PanInfo(
             "lanzou", "蓝奏云",
-            // v7.1.0：登录 URL 改主页面（pc.woozooo.com——doupload API 的
-            // Cookie 会话域；OpenList BaseUrl 实证)
-            // v0.26：pc.woozooo.com 首页只有文字链接，真正的登录表单在 account.php
-            "https://pc.woozooo.com/account.php?action=login", "https://pc.woozooo.com/",
-            // v0.27：phpdisk_info 是 pc.woozooo.com 的主机 Cookie，
-            // 只查 woosooo.com 读不到——必须把主机域也列进来
-            listOf("lanzou.com", "lanzoux.com", "woozooo.com", "pc.woozooo.com"),
+            // v0.36：pc.woozooo.com/account.php 返回的只是一行 JS 跳转壳
+            //（document.location=accounts.woozooo.com/...），WebView 里表现为白屏——
+            // 直接用真正的登录页 accounts.woozooo.com，curl 实测 200 含登录表单。
+            "https://accounts.woozooo.com/accounts.php?action=login&ref=pc.woozooo.com",
+            "https://pc.woozooo.com/",
+            // v0.36：登录态 Cookie（ylogin）落在 accounts.woozooo.com，采集域必须包含它
+            listOf("lanzou.com", "lanzoux.com", "woozooo.com", "pc.woozooo.com", "accounts.woozooo.com"),
             // v0.27：没有特征键 → isVerified 永远 false，账号页一直「未验证」
             //（多家开源实证：ylogin + phpdisk_info 缺一不可）
             listOf("ylogin", "phpdisk_info"),
