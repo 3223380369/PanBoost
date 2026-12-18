@@ -13,9 +13,9 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,14 +56,17 @@ fun PanBoostApp() {
             containerColor = Color.Transparent,
             bottomBar = {
                 if (currentDestination?.hierarchy?.any { it.route in tabRoutes } == true) {
-                    ShortNavigationBar(
+                    // v0.34：Expressive ShortNavigationBar 过高、胶囊横向撑得太宽，
+                    // 换回标准 NavigationBar——高度更紧凑、5 项均分不拥挤。
+                    NavigationBar(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
                         contentColor = MaterialTheme.colorScheme.onSurface,
+                        tonalElevation = 0.dp,
                     ) {
                         tabs.forEach { tab ->
                             val selected = currentDestination?.hierarchy
                                 ?.any { it.route == tab.route } == true
-                            ShortNavigationBarItem(
+                            NavigationBarItem(
                                 selected = selected,
                                 onClick = {
                                     navController.navigate(tab.route) {
@@ -79,7 +82,13 @@ fun PanBoostApp() {
                                         modifier = Modifier.size(20.dp),
                                     )
                                 },
-                                label = { Text(tab.label, style = MaterialTheme.typography.labelSmall) },
+                                label = {
+                                    Text(
+                                        tab.label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                    )
+                                },
                             )
                         }
                     }

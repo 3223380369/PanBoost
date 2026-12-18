@@ -139,29 +139,34 @@ internal fun HomeScreenContent(
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(Metrics.gap),
+                verticalArrangement = Arrangement.spacedBy(Metrics.gapSmall),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
                     horizontal = Metrics.screenPad,
-                    vertical = Metrics.gap,
+                    vertical = Metrics.gapSmall,
                 ),
             ) {
                 // 网盘选择条（v0.23：FlowRow 自动换行，所有已登录网盘都能点到）
-                item {
-                    PanChips(
-                        entries = uiState.availablePans,
-                        selectedPan = uiState.selectedPan,
-                        onSelect = { onIntent(HomeIntent.SelectPan(it)) },
-                    )
+                if (uiState.availablePans.isNotEmpty()) {
+                    item {
+                        PanChips(
+                            entries = uiState.availablePans,
+                            selectedPan = uiState.selectedPan,
+                            onSelect = { onIntent(HomeIntent.SelectPan(it)) },
+                        )
+                    }
                 }
 
-                // 面包屑
-                item {
-                    Text(
-                        text = uiState.path.joinToString("  ›  ") { it.name },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                    )
+                // v0.34：面包屑只在进入子目录（层级>1）时显示——根目录顶栏已有
+                // 「我的网盘」标题，重复一行造成上方留白。
+                if (uiState.path.size > 1) {
+                    item {
+                        Text(
+                            text = uiState.path.joinToString("  ›  ") { it.name },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                        )
+                    }
                 }
 
                 if (uiState.downloading != null) {
@@ -174,8 +179,43 @@ internal fun HomeScreenContent(
                     }
                 }
 
-                // 未接浏览 API 的网盘占位
-                if (!PanCapabilities.isBrowsable(uiState.selectedPan)) {
+                // v0.34：没有任何已登录网盘时，直接给出登录入口，而不是空白页
+                if (uiState.availablePans.isEmpty()) {
+                    item {
+                        SoftCard {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(Metrics.cardInner),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(Metrics.gapSmall),
+                            ) {
+                                Icon(
+                                    Icons.Filled.CloudQueue,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(36.dp),
+                                )
+                                Text(
+                                    "还没有登录任何网盘",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Text(
+                                    "登录后即可在这里浏览、下载文件；也可直接去「分享」页粘贴链接下载",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                PrimaryButton(
+                                    onClick = onOpenAccounts,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text("去「账号」页登录") }
+                            }
+                        }
+                    }
+                }
+
+                // 未接浏览 API 的网盘占位（已登录但不支持原生浏览）
+                if (uiState.availablePans.isNotEmpty() && !PanCapabilities.isBrowsable(uiState.selectedPan)) {
                     item {
                         SoftCard {
                             Column(

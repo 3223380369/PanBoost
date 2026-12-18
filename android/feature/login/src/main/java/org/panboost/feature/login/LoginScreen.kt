@@ -39,8 +39,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.panboost.core.ui.design.AppTheme
 import org.panboost.core.ui.design.AppTopBar
-import org.panboost.core.ui.design.BrandGradient
-import org.panboost.core.ui.design.GradientHeroCard
 import org.panboost.core.ui.design.Metrics
 import org.panboost.core.ui.design.SoftCard
 import org.panboost.core.ui.design.PrimaryButton
@@ -117,13 +115,24 @@ internal fun LoginScreenContent(
                 )
             }
             val guide = remember(panKey) { LoginGuide.guideFor(panKey) }
-            GradientHeroCard(
-                title = "登录 $panName",
-                subtitle = guide.subtitle,
-                icon = Icons.Filled.Login,
-                gradient = BrandGradient.primary,
-                modifier = Modifier.padding(horizontal = Metrics.screenPad, vertical = Metrics.gapSmall),
-            )
+            // v0.34：去掉与顶部 AppTopBar 重复的 GradientHeroCard——它占了近 1/4 屏，
+            // 把官方登录页的 WebView 挤到下半屏，登录入口被推下去甚至看不见。
+            // 改成一行紧凑提示，WebView 占满剩余空间，登录页从顶部开始完整显示。
+            androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(Metrics.tile),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Metrics.screenPad, vertical = 4.dp),
+            ) {
+                Text(
+                    guide.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 2,
+                    modifier = Modifier.padding(horizontal = Metrics.cardInner, vertical = 8.dp),
+                )
+            }
             var webView by remember { mutableStateOf<WebView?>(null) }
             val localContext = LocalContext.current
             // v0.32 登录页纯净化：用真实移动 UA + device-width 视口，零脚本注入、
@@ -157,7 +166,7 @@ internal fun LoginScreenContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = Metrics.screenPad, vertical = Metrics.gapSmall)
+                    .padding(horizontal = Metrics.screenPad, vertical = 2.dp)
                     .clip(RoundedCornerShape(Metrics.card)),
                 shape = RoundedCornerShape(Metrics.card),
                 color = MaterialTheme.colorScheme.surface,
