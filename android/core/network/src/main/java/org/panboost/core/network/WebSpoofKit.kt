@@ -179,6 +179,20 @@ if(!$mobile){def(screen,'width',1920);def(screen,'height',1080);def(screen,'avai
     }
 
     /**
+     * 判断 storage 扫描回传的 JSON 是否含目标网盘的登录凭证键（v0.31）。
+     * 不能用笼统的 contains("token")——迅雷写的是 credentials_<clientId>，无 "token" 字样。
+     */
+    fun hasCredentialFor(panKey: String, payload: String): Boolean {
+        if (payload.isEmpty() || payload == "null") return false
+        return when (panKey) {
+            "alipan" -> payload.contains("\"token\"") || payload.contains("refresh_token")
+            "xunlei" -> payload.contains("credentials") || payload.contains("access_token")
+            "pan123" -> payload.contains("authorToken") || payload.contains("author_token")
+            else -> payload.contains("token", ignoreCase = true)
+        }
+    }
+
+    /**
      * 页面加载完成后注入的「渲染修补」脚本（对齐 YunX 桌面登录页实证）。
      *
      * 登录页在手机 WebView 里有三个共性坑，单靠改 UA 解决不了：

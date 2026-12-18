@@ -74,12 +74,12 @@ class PanCatalogTest {
     }
 
     @Test
-    fun v027_loginUrls_pointToRealLoginPages() {
+    fun v031_loginUrls_pointToRealLoginPages() {
         val expected = mapOf(
             "alipan" to "https://www.alipan.com/sign-in",
-            "tianyi" to "https://m.cloud.189.cn/login2014.jsp?redirectURL=/main.action?menu=true",
+            "tianyi" to "https://cloud.189.cn/web/login.html",
             "xunlei" to "https://pan.xunlei.com/",
-            "pan123" to "https://yun.123pan.cn/",
+            "pan123" to "https://www.123pan.com/Open/",
             "lanzou" to "https://pc.woozooo.com/account.php?action=login",
         )
         expected.forEach { (key, url) ->

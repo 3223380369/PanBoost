@@ -7,9 +7,6 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.WebResourceResponse
-import java.io.ByteArrayInputStream
-import org.panboost.core.network.WebSpoofInterceptor
 import org.panboost.core.network.WebSpoofKit
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -119,17 +116,10 @@ internal fun LoginScreenContent(
                         .clip(RoundedCornerShape(Metrics.pill)),
                 )
             }
+            val guide = remember(panKey) { LoginGuide.guideFor(panKey) }
             GradientHeroCard(
                 title = "登录 $panName",
-                subtitle = when {
-                    panKey == "alipan" ->
-                        "滑块反复失败就点页面上的「扫码登录」，用手机阿里云盘扫码；令牌自动入库"
-                    panKey == "xunlei" ->
-                        "在下方页面登录，登录态自动入库；若只看到「打开 APP」，请点页面里的网页登录入口"
-                    tokenPan -> "在下方页面登录，登录态（令牌）自动入库，完成后点下方按钮"
-                    authKeys.isEmpty() -> "在下方页面登录，保存网页 Cookie 供下载尝试"
-                    else -> "支持验证码 / 短信 / 扫码登录，完成后点下方按钮"
-                },
+                subtitle = guide.subtitle,
                 icon = Icons.Filled.Login,
                 gradient = BrandGradient.primary,
                 modifier = Modifier.padding(horizontal = Metrics.screenPad, vertical = Metrics.gapSmall),
@@ -143,10 +133,10 @@ internal fun LoginScreenContent(
             val spoofUa = remember(panKey) {
                 WebSpoofKit.userAgentFor(spoofProfile, mobileLikeUa(localContext))
             }
-            val spoofScript = remember(panKey) {
-                WebSpoofKit.documentStartScript(spoofProfile, spoofUa)
-            }
-            val spoofInterceptor = remember { WebSpoofInterceptor() }
+            // v0.31：不再用 OkHttp 重发主文档注入脚本——那会重写 HTML、破坏 SPA
+            // 的 <script> 执行（123/yun.123pan.cn 白屏的直接原因）。改为只靠
+            // settings 层 UA metadata（覆盖 XHR/iframe）+ 加载后 evaluateJavascript
+            // 补指纹，页面由 WebView 原生加载，不被改写。
             // v0.24：百度登录页风控提示（检测到"环境存在风险"时给出可操作的兜底指引）
             var riskHint by remember { mutableStateOf("") }
             // v0.27：Token 型网盘不能只靠 onPageFinished 扫一次——
@@ -159,7 +149,7 @@ internal fun LoginScreenContent(
                     while (true) {
                         delay(1_200)
                         val view = webView ?: continue
-                        captureToken(view) { raw ->
+                        captureToken(view, panKey) { raw ->
                             if (raw.isNotEmpty()) {
                                 tokenCaptured = true
                                 onToken(raw)
@@ -204,39 +194,6 @@ internal fun LoginScreenContent(
                             var settled = false
                             webViewClient = object : WebViewClient() {
                                 /**
-                                 * v0.28：主文档 GET 用 OkHttp 重发——剥掉 WebView
-                                 * 强制注入的 X-Requested-With（服务端判 WebView 的
-                                 * 头号指纹），并把伪装脚本注入到 <head> 最前面，
-                                 * 早于页面任何风控脚本执行。POST / XHR 不拦，避免
-                                 * 破坏登录表单提交；失败则放行给 WebView 原生加载。
-                                 */
-                                override fun shouldInterceptRequest(
-                                    view: WebView,
-                                    request: WebResourceRequest,
-                                ): WebResourceResponse? {
-                                    if (request.method != "GET" || !request.isForMainFrame) return null
-                                    val url = request.url?.toString().orEmpty()
-                                    if (!url.startsWith("https://")) return null
-                                    val cookie = CookieManager.getInstance().getCookie(url).orEmpty()
-                                    val doc = spoofInterceptor.fetch(
-                                        url = url,
-                                        headers = request.requestHeaders.orEmpty(),
-                                        cookieHeader = cookie,
-                                        script = spoofScript,
-                                        extraHeaders = WebSpoofKit.clientHintHeaders(spoofProfile, spoofUa),
-                                    ) ?: return null
-                                    // 服务端下发的 Set-Cookie 交回 WebView，保持登录态
-                                    doc.setCookies.forEach { sc ->
-                                        runCatching { CookieManager.getInstance().setCookie(url, sc) }
-                                    }
-                                    return WebResourceResponse(
-                                        doc.mimeType,
-                                        doc.charset,
-                                        ByteArrayInputStream(doc.body),
-                                    )
-                                }
-
-                                /**
                                  * v0.25：移动 UA 下百度页面会尝试拉起百度 App
                                  *（baiduboxapp://、bdpan://、intent:// 等），
                                  * WebView 默认对未知 scheme 直接渲染错误页
@@ -267,8 +224,12 @@ internal fun LoginScreenContent(
 
                                 override fun onPageFinished(view: WebView, url: String?) {
                                     super.onPageFinished(view, url)
-                                    // v0.30：修补登录页在 WebView 里的渲染（0 高 body 白屏、
-                                    // 桌面布局被压窄、SSO iframe 裁切）——对齐 YunX 实证。
+                                    // v0.31：页面由 WebView 原生加载后，再注入指纹脚本
+                                    //（覆盖 navigator.userAgentData/chrome/plugins 等）与
+                                    // 渲染修补脚本。不再重写 HTML，SPA 的 <script> 得以正常执行。
+                                    view.evaluateJavascript(
+                                        "(${WebSpoofKit.documentStartScript(spoofProfile, spoofUa)})", null,
+                                    )
                                     view.evaluateJavascript(
                                         WebSpoofKit.renderFixScript(spoofProfile), null,
                                     )
@@ -276,7 +237,7 @@ internal fun LoginScreenContent(
                                         riskHint = msg
                                     }
                                     if (tokenPan) {
-                                        captureToken(view) { raw ->
+                                        captureToken(view, panKey) { raw ->
                                             if (raw.isNotEmpty()) onToken(raw)
                                         }
                                         return@onPageFinished
@@ -317,7 +278,7 @@ internal fun LoginScreenContent(
                             manualHint = "页面尚未就绪——请稍候再点"
                             return@PrimaryButton
                         }
-                        captureToken(view) { raw ->
+                        captureToken(view, panKey) { raw ->
                             if (raw.isNotEmpty()) {
                                 onToken(raw)
                             } else {
@@ -349,7 +310,25 @@ internal fun LoginScreenContent(
                     .fillMaxWidth()
                     .padding(horizontal = Metrics.screenPad),
             ) {
-                Text(if (tokenPan) "粘贴令牌 / Cookie（登录页打不开时）" else "粘贴 Cookie（登录页打不开时）")
+                Text("粘贴凭证回填 · ${guide.pasteLabel}")
+            }
+            if (guide.officialUrl != null) {
+                TextButton(
+                    onClick = {
+                        runCatching {
+                            val intent = android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse(guide.officialUrl),
+                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            localContext.startActivity(intent)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Metrics.screenPad),
+                ) {
+                    Text(guide.officialLabel)
+                }
             }
             if (showPaste) {
                 AlertDialog(
@@ -357,18 +336,11 @@ internal fun LoginScreenContent(
                     title = { Text("手动粘贴$panName 凭证") },
                     text = {
                         androidx.compose.foundation.layout.Column {
-                            Text(
-                                if (tokenPan) {
-                                    "在系统浏览器登录 $panName 后，复制令牌或完整 Cookie 粘贴到下方。"
-                                } else {
-                                    "在系统浏览器登录 $panName 后，复制完整 Cookie 串粘贴到下方。"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                            )
+                            Text(guide.pasteHint, style = MaterialTheme.typography.bodySmall)
                             OutlinedTextField(
                                 value = pasteValue,
                                 onValueChange = { pasteValue = it },
-                                label = { Text(if (tokenPan) "令牌 / Cookie" else "完整 Cookie 串") },
+                                label = { Text(guide.pasteLabel) },
                                 modifier = Modifier.fillMaxWidth(),
                                 minLines = 3,
                                 maxLines = 6,
@@ -437,14 +409,12 @@ private fun collectCookie(domains: List<String>): String? {
  * 原样 JSON 回传，由 ViewModel/TokenKit 按网盘解析（阿里 token /
  * 迅雷 credentials_* / 123 authorToken——键名解析参考 GeZi 下载器）。
  */
-private fun captureToken(view: WebView, onResult: (String) -> Unit) {
+private fun captureToken(view: WebView, panKey: String, onResult: (String) -> Unit) {
     view.evaluateJavascript(TOKEN_SCAN_JS) { raw ->
         val payload = raw?.trim()?.trim('"') ?: ""
-        if (payload.isNotEmpty() && payload != "null" && payload.contains("token")) {
-            onResult(payload)
-        } else {
-            onResult("")
-        }
+        // v0.31：按网盘特征键判定，不再用笼统的 contains("token")——
+        // 迅雷写的是 credentials_<clientId>（无 "token" 字样），此前永远抓不到。
+        onResult(if (WebSpoofKit.hasCredentialFor(panKey, payload)) payload else "")
     }
 }
 

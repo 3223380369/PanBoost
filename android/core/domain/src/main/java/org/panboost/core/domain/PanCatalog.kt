@@ -67,12 +67,16 @@ object PanCatalog {
         ),
         PanInfo(
             "tianyi", "天翼云盘",
-            // v0.27：PC 页在 WebView 里会跳「下载客户端」；改走移动版
-            // 真登录表单 login2014.jsp（curl 实测 200，非客户端页）
-            "https://m.cloud.189.cn/login2014.jsp?redirectURL=/main.action?menu=true",
+            // v0.31：改用官方 PC 登录页 cloud.189.cn/web/login.html（curl 实测 200）。
+            // v0.27 的移动 login2014.jsp 带 redirectURL 参数会被服务端判「非正确来源」
+            // 直接弹窗拒绝（真机实证）——PC 登录页才是标准入口，凭证 SSON/COOKIE_LOGIN_USER
+            // 落在本域；登录态判定放宽为任一关键 Cookie 命中即可。
+            "https://cloud.189.cn/web/login.html",
             "https://cloud.189.cn/web/",
-            listOf("189.cn", "api.cloud.189.cn", "m.cloud.189.cn"),
-            listOf("COOKIE_LOGIN_USER"),
+            listOf("189.cn", "api.cloud.189.cn", "cloud.189.cn"),
+            // 天翼登录态核心 Cookie 是 SSON（loginSubmit.do 的 set-cookie，OpenList 同款）；
+            // authKeys 为 all 语义，只放一个真实键，避免多键永不命中。
+            listOf("SSON"),
             listOf("cloud.189.cn/t/", "189.cn/t/"),
         ),
         PanInfo(
@@ -89,13 +93,15 @@ object PanCatalog {
         ),
         PanInfo(
             "pan123", "123云盘",
-            // v0.27：/login 是 SPA 空白壳；YunX 实证个人盘主页
-            // yun.123pan.cn 登录后把 authorToken 写进本域 localStorage
-            "https://yun.123pan.cn/", "https://www.123pan.com/",
-            listOf("123pan.com"),
+            // v0.31：改用官方登录页 www.123pan.com/Open（curl 实测 200，含密码/微信
+            // 登录表单）。v0.27 的 yun.123pan.cn 是 React SPA 空壳，被主文档重写后
+            // <script> 不执行 → 白屏；本页登录后 authorToken 写入 www.123pan.com
+            // localStorage。域名列表覆盖 .com 全系。
+            "https://www.123pan.com/Open/", "https://www.123pan.com/",
+            listOf("123pan.com", "123pan.cn", "123865.com"),
             emptyList(),
             listOf("123pan.com/s/"),
-            // v0.4：Web 端登录态在 localStorage.authorToken（JWT）
+            // 登录态在 localStorage.authorToken（JWT），兼容 sessionStorage
             listOf("authorToken"),
         ),
         PanInfo(

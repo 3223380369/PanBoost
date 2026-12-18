@@ -23,13 +23,16 @@ Android 原生网盘加速下载器。登录网盘或粘贴分享链接，多线
 - **多线程下载**：`MultiThreadDownloadWorker` 按 Range 分块并发，`ChunkPreemptor` 慢连接抢占，`SequentialAssembler` 顺序落盘，`PartsManifest` + `PartDigests` 做断点与校验
 - **稳定性**：`DownloadGuard` 脏响应防护、连接看门狗、`RetryAfter` 限流退避、`CrashReporter` 落盘
 - **登录**：通用 WebView 登录屏，多域 Cookie 合并采集；`PanCatalog` 数据驱动（登录 URL / 采集域 / 特征键 / 令牌键）
+- **登录凭证**：三条通路——
+  - 扫码/网页登录登录页 → 轮询 `localStorage`/`sessionStorage`/Cookie 自动抓取凭证回填（`captureToken` 按网盘特征键判定）
+  - 手动粘贴凭证回填（令牌或 Cookie），`LoginGuide` 提供每家精确的凭证获取步骤
+  - 官方入口：一键在系统浏览器打开官方登录页/授权页
 - **反 WebView 指纹**（`WebSpoofKit` + `WebViewSpoofSetup`）：
-  - 主文档 OkHttp 重发，剥离 `X-Requested-With` 等 WebView 特征头
+  - 页面由 WebView 原生加载，加载完成后注入指纹脚本，不重写 HTML（避免破坏 SPA 的 `<script>` 执行导致白屏）
   - UA 与 Client Hints（`Sec-CH-UA` 系）按档位对齐，桌面 Chrome / 移动 Android 两套画像
   - WebView settings 层 `setUserAgentMetadata` + `setRequestedWithHeaderOriginAllowList`，覆盖 XHR/iframe 请求
   - JS 注入补齐 `navigator.userAgentData` / `window.chrome` / `plugins` / `mimeTypes` / WebGL / `webdriver` / screen 指纹
   - 页面渲染修补脚本，修正 WebView 内 body 0 高白屏与 iframe 裁切
-  - 服务端风控无解时提供手动粘贴 Cookie/令牌兜底
 
 ## 构建
 

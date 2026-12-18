@@ -102,6 +102,17 @@ class WebSpoofKitTest {
     }
 
     @Test
+    fun `凭证识别按网盘特征键 - 迅雷 credentials 无 token 字样也能命中`() {
+        assertTrue(WebSpoofKit.hasCredentialFor("xunlei", "{\"credentials_Xqp0kJBXWhwaTpB6\":\"{}\"}"))
+        assertTrue(WebSpoofKit.hasCredentialFor("xunlei", "{\"access_token\":\"eyJ\"}"))
+        assertTrue(WebSpoofKit.hasCredentialFor("pan123", "{\"authorToken\":\"eyJ\"}"))
+        assertTrue(WebSpoofKit.hasCredentialFor("alipan", "{\"token\":\"{\\\"refresh_token\\\":\\\"x\\\"}\"}"))
+        assertFalse(WebSpoofKit.hasCredentialFor("xunlei", "{\"foo\":\"bar\"}"))
+        assertFalse(WebSpoofKit.hasCredentialFor("pan123", "null"))
+        assertFalse(WebSpoofKit.hasCredentialFor("pan123", ""))
+    }
+
+    @Test
     fun `渲染修补脚本 - 桌面档固定 520 视口并放宽 iframe`() {
         val js = WebSpoofKit.renderFixScript(WebSpoofKit.Profile.DESKTOP)
         assertTrue(js.contains("width=520"))
