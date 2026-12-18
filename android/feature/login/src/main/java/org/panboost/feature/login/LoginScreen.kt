@@ -153,7 +153,6 @@ internal fun LoginScreenContent(
                     CookieManager.getInstance().setAcceptCookie(true)
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
                     webChromeClient = WebChromeClient()
-                    var settled = false
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(
                             view: WebView,
@@ -205,15 +204,12 @@ internal fun LoginScreenContent(
                             val hit = authKeys.isEmpty() ||
                                 authKeys.all { cookie.contains("$it=", ignoreCase = true) }
                             if (!hit) return@onPageFinished
-                            // 凭证齐了先跳网盘主页让会话 Cookie 落定（百度 STOKEN 等）；
-                            // 天翼例外——跳 PC 主页会变成「下载客户端」页。
-                            if (panKey != "tianyi" && !settled && homeUrl.isNotBlank() &&
-                                !view.url.orEmpty().startsWith(homeUrl.removeSuffix("/"))
-                            ) {
-                                settled = true
-                                view.loadUrl(homeUrl)
-                                return@onPageFinished
-                            }
+                            // v0.42：采到凭证就立即返回账号页——不再 loadUrl(homeUrl)。
+                            // 网盘主页都是重前端 SPA，在 WebView 里普遍白屏，而「返回账号页」
+                            // 依赖跳转后的二次 onPageFinished，一旦白屏就永久卡住——这正是
+                            // 「登录完成就白屏」的根因（夸克/UC 能用只因侥幸没白屏/压根没跳）。
+                            // 登录的目标只是「存凭证 + 回账号页」，无需渲染网盘主页；
+                            // STOKEN 等会话 Cookie 由后续 OkHttp 请求自动续期补回。
                             onCookie(cookie)
                         }
                     }
@@ -257,7 +253,13 @@ private fun collectCookie(domains: List<String>): String? {
 private fun captureToken(view: WebView, panKey: String, onResult: (String) -> Unit) {
     view.evaluateJavascript(TOKEN_SCAN_JS) { raw ->
         val payload = raw?.trim()?.trim('"') ?: ""
-        onResult(if (WebSpoofKit.hasCredentialFor(panKey, payload)) payload else "")
+        // v0.42：去掉 hasCredentialFor 前置白名单——它是第二道键名判断，网盘一改版
+        //（如 123 的 authorization、阿里 token JSON 结构变化）就漏抓，导致登录成功后
+        // 令牌明明在 storage 里却采不到、页面卡在 SPA 白屏。payload 已由 TOKEN_SCAN_JS
+        // 限定在凭证类键名内，是否真有效交给 LoginViewModel.extractToken/TokenKit 权威解析：
+        // 解析失败返回 null → 不入库不导航，安全；解析成功才 onToken 返回账号页。
+        val usable = payload.isNotBlank() && payload != "{}" && payload != "\"{}\""
+        onResult(if (usable) payload else "")
     }
 }
 
