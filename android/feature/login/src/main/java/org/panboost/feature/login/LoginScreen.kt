@@ -175,8 +175,18 @@ internal fun LoginScreenContent(
                             // 只设一个干净的移动 UA（去掉 wv/Version），页面按设备宽度原生
                             // 渲染，验证条/滑块/二维码才能完整显示。
                             settings.userAgentString = loginUa
-                            settings.useWideViewPort = false
-                            settings.loadWithOverviewMode = false
+                            // v0.33：迅雷登录页是「左营销图 + 右登录表单」的桌面双栏布局，
+                            // 窄视口下右栏被挤出屏外（真机截图：只剩右边一小块、划不到中间）。
+                            // 仅对迅雷恢复宽视口 + 整体缩放，让双栏完整显示且可操作；
+                            // 其余网盘仍按设备宽度原生渲染，避免污染验证控件。
+                            val wideViewport = panKey == "xunlei"
+                            settings.useWideViewPort = wideViewport
+                            settings.loadWithOverviewMode = wideViewport
+                            if (wideViewport) {
+                                settings.setSupportZoom(true)
+                                settings.builtInZoomControls = true
+                                settings.displayZoomControls = false
+                            }
                             CookieManager.getInstance().setAcceptCookie(true)
                             // 登录域（passport）与网盘域（pan）跨子域共享
                             // Cookie——不放开第三方 Cookie，BDUSS 可能写不进去
@@ -419,7 +429,8 @@ private const val TOKEN_SCAN_JS = """
         var k=s.key(i)||'';
         var lk=k.toLowerCase();
         if(lk.indexOf('token')>=0||lk.indexOf('credential')>=0||
-           lk.indexOf('captcha')>=0||k==='deviceid'||k==='current_sub'){
+           lk.indexOf('captcha')>=0||lk.indexOf('authorization')>=0||
+           lk==='at'||lk==='deviceid'||lk==='current_sub'){
           try{out[k]=s.getItem(k);}catch(e){}
         }
       }

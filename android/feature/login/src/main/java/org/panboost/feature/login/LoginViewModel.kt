@@ -148,11 +148,17 @@ class LoginViewModel @Inject constructor(
             }.getOrDefault(""),
         )
         "xunlei" -> org.panboost.core.network.TokenKit.xunleiCredentials(storageJson)?.toString()
-        "pan123" -> org.panboost.core.network.TokenKit.pan123Token(
-            runCatching {
-                org.json.JSONObject(storageJson).optString("authorToken")
-            }.getOrDefault(""),
-        )
+        "pan123" -> {
+            // v0.33：123 登录后令牌落在不同键（authorToken / authorization / token / at），
+            // 依次尝试，取第一个非空且长度足够的。
+            val obj = runCatching { org.json.JSONObject(storageJson) }.getOrNull()
+            val keys = listOf("authorToken", "authorization", "token", "at")
+            keys.firstNotNullOfOrNull { k ->
+                obj?.optString(k)?.takeIf { it.length > 20 }?.let {
+                    org.panboost.core.network.TokenKit.pan123Token(it)
+                }
+            }
+        }
         else -> null
     }
 }

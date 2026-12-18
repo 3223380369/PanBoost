@@ -73,10 +73,11 @@ object PanCatalog {
             // 落在本域；登录态判定放宽为任一关键 Cookie 命中即可。
             "https://cloud.189.cn/web/login.html",
             "https://cloud.189.cn/web/",
-            listOf("189.cn", "api.cloud.189.cn", "cloud.189.cn"),
-            // 天翼登录态核心 Cookie 是 SSON（loginSubmit.do 的 set-cookie，OpenList 同款）；
-            // authKeys 为 all 语义，只放一个真实键，避免多键永不命中。
-            listOf("SSON"),
+            listOf("189.cn", "cloud.189.cn", "api.cloud.189.cn", "m.cloud.189.cn"),
+            // v0.33：天翼登录页登录成功后落地文件列表，登录态 Cookie 实际落在
+            // .189.cn 主域（键名随账号类型不同，未必是 SSON）。authKeys 置空=采到
+            // 任意有效 Cookie 即保存，不再因死盯单一键导致"已登录却采不到凭证"。
+            emptyList(),
             listOf("cloud.189.cn/t/", "189.cn/t/"),
         ),
         PanInfo(

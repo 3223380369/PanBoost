@@ -187,7 +187,12 @@ if(!$mobile){def(screen,'width',1920);def(screen,'height',1080);def(screen,'avai
         return when (panKey) {
             "alipan" -> payload.contains("\"token\"") || payload.contains("refresh_token")
             "xunlei" -> payload.contains("credentials") || payload.contains("access_token")
-            "pan123" -> payload.contains("authorToken") || payload.contains("author_token")
+            // v0.33：123 登录后令牌可能落在 authorToken / authorization / token 等键，
+            // 放宽命中条件；extractToken 侧已按多键取值。
+            "pan123" -> payload.contains("authorToken", ignoreCase = true) ||
+                payload.contains("authorization", ignoreCase = true) ||
+                payload.contains("\"token\"", ignoreCase = true) ||
+                payload.contains("author_token", ignoreCase = true)
             else -> payload.contains("token", ignoreCase = true)
         }
     }
