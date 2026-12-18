@@ -3,8 +3,10 @@ package org.panboost
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
+import android.graphics.Color as AndroidColor
 import org.panboost.ui.PanBoostApp
 import org.panboost.ui.theme.PanBoostTheme
 
@@ -22,7 +24,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // v0.35：edge-to-edge——内容延伸到状态栏/导航栏，配合各页 AppTopBar
         // 的 windowInsetsPadding 精确消费一次，消除标题上方的大块重复留白。
-        enableEdgeToEdge()
+        // v0.37：状态栏图标改深色——浅色背景 + 透明状态栏下默认浅色图标看不清
+        //（截图里时间/电量"被盖"即此）。深色图标 + 透明底，字清晰且不占额外高度。
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
+        )
         setContent {
             PanBoostTheme {
                 PanBoostApp()

@@ -57,6 +57,9 @@ fun PanBoostApp() {
     AuroraBackdrop {
         Scaffold(
             containerColor = Color.Transparent,
+            // v0.37：状态栏 inset 由各页 AppTopBar 单独消费一次；外层不再叠加，
+            // 否则标题上方空白被算两遍（截图里顶部一大片空白的根因）。
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (currentDestination?.hierarchy?.any { it.route in tabRoutes } == true) {
                     // v0.34：Expressive ShortNavigationBar 过高、胶囊横向撑得太宽，

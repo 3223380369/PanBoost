@@ -117,49 +117,10 @@ internal fun LoginScreenContent(
             }
             val guide = remember(panKey) { LoginGuide.guideFor(panKey) }
             val localContext = LocalContext.current
-            // v0.36：官方登录页在 WebView 里常常白屏 / 只给「打开 APP」/ SPA 空壳
-            //（阿里 sign-in 是 gzip SPA、蓝奏是 JS 跳转壳），用户点进来看不到登录入口。
-            // 把「用系统浏览器登录」做成顶部主入口——浏览器环境完整、能过风控，
-            // 登录成功后回本页粘贴凭证（或自动回填）。WebView 仅作辅助。
-            val openOfficial: () -> Unit = {
-                guide.officialUrl?.let { url ->
-                    runCatching {
-                        localContext.startActivity(
-                            android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse(url),
-                            ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                }
-            }
-            androidx.compose.material3.Surface(
-                shape = RoundedCornerShape(Metrics.tile),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Metrics.screenPad, vertical = 4.dp),
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = Metrics.cardInner, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(Metrics.gapSmall),
-                ) {
-                    Text(
-                        guide.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 2,
-                    )
-                    if (guide.officialUrl != null) {
-                        androidx.compose.material3.Button(
-                            onClick = openOfficial,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text("用系统浏览器登录 $panName（推荐）")
-                        }
-                    }
-                }
-            }
+            // v0.37：登录只走内置 WebView——只有内置浏览器才能在 App 进程内
+            // 读取 Cookie/localStorage 自动回填。移除 v0.36 的系统浏览器按钮与
+            // 大块提示卡：它占据顶部空间、把 WebView 登录入口挤下去（白屏/看不到
+            // 入口）。提示压成单行，WebView 从顶栏下直接占满。
             var webView by remember { mutableStateOf<WebView?>(null) }
             // v0.32 登录页纯净化：用真实移动 UA + device-width 视口，零脚本注入、
             // 零 UA metadata 伪装。原因（真机截图证实）：桌面 UA + width=520 强制

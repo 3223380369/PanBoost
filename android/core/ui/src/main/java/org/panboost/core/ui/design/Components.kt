@@ -307,8 +307,8 @@ fun AppTopBar(
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     TopAppBar(
-        modifier = modifier.height(52.dp),
-        title = { Text(title, style = MaterialTheme.typography.titleMediumEmphasized) },
+        modifier = modifier.height(40.dp),
+        title = { Text(title, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1) },
         navigationIcon = { if (navigationIcon != null) navigationIcon() },
         actions = { if (actions != null) actions() },
         // edge-to-edge：顶栏只精确消费状态栏高度一次，压缩默认 64dp 高度，
