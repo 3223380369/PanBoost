@@ -15,7 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 迅雷云盘仓库（v0.4：网页版令牌路线）。
+ * 迅雷云盘仓库（网页版令牌路线）。
  *
  * 端点与指纹经三个开源仓库核实：
  * - huaotem-bot/GeZi-downloader（XunleiConstants/XunleiClient——同源参考，

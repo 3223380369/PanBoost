@@ -20,7 +20,7 @@ class PanBoostApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
-    // v4.1.1：全局崩溃捕获（crash-*.txt 可取回诊断——v3.2 能力回魂）
+    // 全局崩溃捕获（crash-*.txt 可取回诊断——能力回魂）
     @Inject
     lateinit var crashReporter: org.panboost.core.data.CrashReporter
 

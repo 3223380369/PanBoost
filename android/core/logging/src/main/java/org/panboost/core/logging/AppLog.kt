@@ -10,10 +10,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 统一应用日志（v5.0.0：v3.2.8 applog.py 的原生等价物）。
+ * 统一应用日志（applog.py 的原生等价物）。
  *
  * 三大诊断体系对齐旧版：
- * - crash-*.txt    CrashReporter（v4.1.1 已有）
+ * - crash-*.txt    CrashReporter（已有）
  * - app-YYYYMMDD.log 本模块——关键操作流水，按天轮转保留 7 天
  * - 内存环形缓冲 RING_MAX=500 条——「日志」屏实时可见
  *
@@ -49,7 +49,7 @@ class AppLog @Inject constructor(
     fun snapshot(): List<Entry> = synchronized(ring) { ring.toList() }
 
     /**
-     * v0.21：导出头带版本号（versionName + versionCode）。
+     * 导出头带版本号（versionName + versionCode）。
      *
      * 旧导出头只有时间，日志里也没有版本字段——排查时只能靠时间戳和
      * 日志文案反推是哪一版，一旦时间对不上就会得出完全错误的结论。
@@ -69,7 +69,7 @@ class AppLog @Inject constructor(
     }
 
     /**
-     * v0.6：全量导出（日志屏「导出」按钮 → 系统分享面板）。
+     * 全量导出（日志屏「导出」按钮 → 系统分享面板）。
      *
      * Android 11+ 受限存储下用户无法用文件管理器进入
      * Android/data/ 取日志——导出走 ACTION_SEND 纯文本，
@@ -112,7 +112,7 @@ class AppLog @Inject constructor(
     }
 
     /**
-     * v0.7：导出为 TXT 文件到系统下载目录（日志屏「存 TXT」）。
+     * 导出为 TXT 文件到系统下载目录（日志屏「存 TXT」）。
      *
      * Android 10+：MediaStore.Downloads 写入——无需任何存储权限；
      * Android 9-：写公共 Download 目录（调用方需已请求
@@ -156,7 +156,7 @@ class AppLog @Inject constructor(
             ring.addLast(entry)
             while (ring.size > RING_MAX) ring.removeFirst()
         }
-        // 落盘失败静默（仅内存模式）——v3.2.8 同约束
+        // 落盘失败静默（仅内存模式）——同约束
         try {
             val d = dir ?: return
             val line = "${timeFmt.format(Date(now))} $level [$tag] $msg\n"

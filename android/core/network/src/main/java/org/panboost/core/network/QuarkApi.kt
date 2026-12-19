@@ -48,7 +48,7 @@ interface QuarkApi {
         const val BASE_URL = "https://drive-pc.quark.cn/"
 
         /**
-         * 网页版客户端 UA（v5.3.0：对齐 quark-auto-save 实战版本——
+         * 网页版客户端 UA（对齐 quark-auto-save 实战版本——
          * 3072★项目长期验证的形态，旧 2.5.20 可能已过风控期）。
          */
         const val CLIENT_UA =
@@ -62,7 +62,7 @@ interface QuarkApi {
         const val COOKIE_DOMAIN = "https://pan.quark.cn"
 
         /**
-         * 登录成功特征键（v5.3.0 对齐 quark-auto-save 实战：__uid 为
+         * 登录成功特征键（对齐 quark-auto-save 实战：__uid 为
          * 有效 Cookie 的标志键；__pus/__puus 为会话键）。
          */
         val AUTH_COOKIE_KEYS = listOf("__uid", "__pus", "__puus")

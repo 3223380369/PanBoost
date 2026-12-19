@@ -12,7 +12,7 @@ import javax.inject.Singleton
 /**
  * 夸克分享仓库实现。
  *
- * v8.0.0 五步流（2026 实测 + Go 抓包实锤，见 RESEARCH.md 8.4）：
+ * 五步流（2026 实测 + Go 抓包实锤，见 RESEARCH.md 8.4）：
  * token（pwd_id+passcode→stoken）→ detail（文件列表 fid+share_fid_token）
  * → save（转存到本人网盘→task_id）→ task 轮询（status=2 完成）
  * → POST /file/download（复用网盘路径取直链）。

@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 顺序落盘控制块单测（v7.9.0）。 */
+/** 顺序落盘控制块单测（）。 */
 class SequentialCommitTest {
 
     @Test

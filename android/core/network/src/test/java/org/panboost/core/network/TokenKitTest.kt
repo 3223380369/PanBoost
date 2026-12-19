@@ -8,10 +8,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * v0.4：Token 会话纯函数门禁。
+ * Token 会话纯函数门禁。
  *
  * 三家网盘的令牌解析/签名全部来自开源仓库实证规格
- * （aliyundrive-webdav v1.11 / GeZi-downloader / alist-123），
+ * （aliyundrive-webdav / GeZi-downloader / alist-123），
  * 这里钉死行为，防止回归。
  */
 class TokenKitTest {

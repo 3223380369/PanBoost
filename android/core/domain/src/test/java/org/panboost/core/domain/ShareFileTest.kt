@@ -5,7 +5,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * ShareFile.key 单测（v0.23）：延迟解析条目（url 为空）也要有稳定唯一键，
+ * ShareFile.key 单测（）：延迟解析条目（url 为空）也要有稳定唯一键，
  * 否则百度分享所有条目会塌成同一个选中项。
  */
 class ShareFileTest {

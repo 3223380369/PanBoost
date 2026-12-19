@@ -11,7 +11,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * API 节流单测（v0.12）——真实计时验证节奏，分块下载直通。
+ * API 节流单测（）——真实计时验证节奏，分块下载直通。
  */
 class ApiThrottleInterceptorTest {
 

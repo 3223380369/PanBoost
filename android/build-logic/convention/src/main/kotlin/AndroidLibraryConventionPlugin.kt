@@ -25,7 +25,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
                     testInstrumentationRunner =
                         "androidx.test.runner.AndroidJUnitRunner"
                 }
-                // v5.4.0：NIA 对照——测试选项对齐目标 SDK
+                // NIA 对照——测试选项对齐目标 SDK
                 testOptions.targetSdk = 36
                 compileOptions {
                     sourceCompatibility = JavaVersion.VERSION_17
@@ -35,7 +35,7 @@ class AndroidLibraryConventionPlugin : Plugin<Project> {
             extensions.configure<KotlinAndroidProjectExtension> {
                 compilerOptions {
                     jvmTarget.set(JvmTarget.JVM_17)
-                    // v0.22：全局开启 M3 Expressive / M3 实验 API（组件库统一使用）
+                    // 全局开启 M3 Expressive / M3 实验 API（组件库统一使用）
                     freeCompilerArgs.addAll(
                         "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
                         "-opt-in=androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",

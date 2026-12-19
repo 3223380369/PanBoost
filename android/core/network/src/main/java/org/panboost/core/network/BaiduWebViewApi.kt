@@ -16,13 +16,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * v0.9：百度 WebView 直连通道（**导航直取**——v0.8 fetch 方案修正）。
+ * 百度 WebView 直连通道（**导航直取**——fetch 方案修正）。
  *
- * v0.8 用离屏 WebView 加载 robots.txt 后在页面里 fetch API——真机
+ * 用离屏 WebView 加载 robots.txt 后在页面里 fetch API——真机
  * 日志实锤 evaluateJavascript 立即返回 null（页面导航/渲染器竞态，
  * fetch 上下文根本没跑起来）。
  *
- * v0.9 改为**让 WebView 直接导航到 API URL**：
+ * 改为**让 WebView 直接导航到 API URL**：
  * - 请求由 Chromium 网络栈原生发出（Cookie/标头/TLS 指纹全真）
  * - API 响应（application/json）被 WebView 当文本页渲染
  * - onPageFinished 后读 `document.body.innerText` 拿回 JSON 文本

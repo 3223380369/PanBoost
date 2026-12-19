@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * v0.3：网盘页默认选择规则单测。
+ * 网盘页默认选择规则单测。
  *
  * 修复前硬编码 quark，导致"只登录百度却去请求夸克 → 401"。
  */

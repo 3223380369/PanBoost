@@ -6,13 +6,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 网盘仓库工厂实现（v7.5.0）。
+ * 网盘仓库工厂实现（）。
  *
  * 与 HomeViewModel 的 when 选择保持同一张映射表；新增网盘时两处
  * 同步即可。未接入的网盘返回 null，调用方（直链刷新）按"不可刷新"
  * 降级处理。
  *
- * v0.4：新增 alipan/xunlei/pan123 三家 Token 会话仓库。
+ * 新增 alipan/xunlei/pan123 三家 Token 会话仓库。
  */
 @Singleton
 class DriveRepositoryProviderImpl @Inject constructor(

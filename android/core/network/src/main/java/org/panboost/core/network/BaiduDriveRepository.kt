@@ -14,7 +14,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 百度网盘仓库（v7.2.0——OpenList baidu_youth 驱动规格：Cookie 直连）。
+ * 百度网盘仓库（——OpenList baidu_youth 驱动规格：Cookie 直连）。
  *
  * 关键研究结论：OpenList 的 baidu_netdisk 走 OAuth（access_token 必须），
  * 但 baidu_youth 驱动实证了网页版 youth API 的 Cookie 直连路线：
@@ -45,7 +45,7 @@ class BaiduDriveRepository @Inject constructor(
     @Volatile private var sessionCookie: String = ""
 
     /**
-     * v0.3：账号账簿快照优先，WebView 罐补缺。
+     * 账号账簿快照优先，WebView 罐补缺。
      *
      * 旧实现只读 WebView CookieManager——用户从「账号」页粘贴
      * Cookie 后，账簿里已验证，百度仓库却仍读到空串，列表报
@@ -79,7 +79,7 @@ class BaiduDriveRepository @Inject constructor(
         .header("Origin", BASE)
         .header("Referer", "$BASE/youth/pan/main#/index?category=all")
         .header("X-Requested-With", "XMLHttpRequest")
-        // v0.7：百度 2023Q3 起边缘 WAF 强校验 Sec-Fetch-* 与
+        // 百度 2023Q3 起边缘 WAF 强校验 Sec-Fetch-* 与
         // sec-ch-ua（真机实锤：Cookie 全齐仍 errno=-6）——
         // 补齐 Chromium 自动携带的全套现代标头，伪装成真浏览器
         .header("Sec-Fetch-Site", "same-origin")
@@ -120,7 +120,7 @@ class BaiduDriveRepository @Inject constructor(
     }
 
     /**
-     * v0.8：双通道 GET——OkHttp 先行（快），被百度风控拒（errno≠0 或
+     * 双通道 GET——OkHttp 先行（快），被百度风控拒（errno≠0 或
      * HTTP 异常）时自动切 WebView 直连（真实浏览器内核调 API，
      * Cookie/标头/TLS 指纹全原生，风控无从分辨）。
      */
@@ -128,7 +128,7 @@ class BaiduDriveRepository @Inject constructor(
         try {
             val root = get(path, query, ck)
             val errno = root.optInt("errno", 0)
-            // v0.14：逐请求结果日志（此前只有失败才打，成功路径全盲区）
+            // 逐请求结果日志（此前只有失败才打，成功路径全盲区）
             appLog.info("net", "[baidu] GET $path → errno=$errno")
             if (errno == 0) return root
             appLog.warn("drive", "[baidu] OkHttp errno=$errno $path → 切 WebView 通道")
@@ -136,7 +136,7 @@ class BaiduDriveRepository @Inject constructor(
             appLog.warn("drive", "[baidu] OkHttp 异常 $path → 切 WebView 通道：${e.message?.take(60)}")
         }
         val viaWebView = JSONObject(webApi.getJson(buildUrl(path, query)))
-        // v0.14：WebView 通道结果同样落日志
+        // WebView 通道结果同样落日志
         appLog.info(
             "net",
             "[baidu] GET $path（WebView 通道）→ errno=${viaWebView.optInt("errno", -1)}",
@@ -186,7 +186,7 @@ class BaiduDriveRepository @Inject constructor(
     )
 
     /**
-     * v0.6：BDUSS/STOKEN 聚焦体检——完整指纹日志会被 UI 截断，
+     * BDUSS/STOKEN 聚焦体检——完整指纹日志会被 UI 截断，
      * 只盯两个关键凭证（短串不会被截断），一眼看出缺谁/值多长。
      */
     private fun authDiag(label: String, ck: String): String {
@@ -204,11 +204,11 @@ class BaiduDriveRepository @Inject constructor(
             if (cookie().isBlank()) {
                 throw IllegalStateException("百度网盘未登录——请到「账号」页登录百度")
             }
-            // v7.4.1：百度 list 用 dir 路径参数——Home 传 "0" 表根目录，
+            // 百度 list 用 dir 路径参数——Home 传 "0" 表根目录，
             // 百度根目录路径是 "/"；子目录 fid 存的是 path（见下）
             val dir = if (pdirFid == "0") "/" else pdirFid
 
-            // v0.5：-6 自愈梯子——合并值被百度拒绝时，分别用
+            // -6 自愈梯子——合并值被百度拒绝时，分别用
             // 「仅快照」「仅 WebView 实时」重试（两源同键值冲突时
             // 合并值可能恰好废掉有效的一方）；谁活下来就固化谁。
             val snapshot = CookieKit.sanitize(accounts.getCookie("baidu"))
@@ -238,7 +238,7 @@ class BaiduDriveRepository @Inject constructor(
                 }
             }
 
-            // v0.8：OkHttp 梯子全灭 → WebView 直连（真实浏览器内核发请求，
+            // OkHttp 梯子全灭 → WebView 直连（真实浏览器内核发请求，
             // CookieManager 罐自动带全、标头/TLS 指纹全原生——风控无从分辨）
             try {
                 val out = listViaWebView(dir)
@@ -257,7 +257,7 @@ class BaiduDriveRepository @Inject constructor(
             val advice = if (diag.contains("缺失")) {
                 "STOKEN/BDUSS 缺失——请到「账号」页重新登录百度（登录完成后停留几秒再返回）或粘贴包含 STOKEN 的完整 Cookie"
             } else {
-                // v0.10：凭证齐全仍被拒——百度风控对新账号/代理 IP 高度敏感
+                // 凭证齐全仍被拒——百度风控对新账号/代理 IP 高度敏感
                 "凭证齐全仍被拒——若开了 VPN/代理请先关闭后到「账号」页删除百度重新登录；新注册账号可能被百度风控限制，换老账号试试；若反复出现请导出日志反馈"
             }
             throw lastErr?.let {
@@ -286,7 +286,7 @@ class BaiduDriveRepository @Inject constructor(
         return out
     }
 
-    /** v0.8：WebView 直连列表（真实浏览器内核调 API）。 */
+    /** WebView 直连列表（真实浏览器内核调 API）。 */
     private suspend fun listViaWebView(dir: String): List<DriveFile> {
         val out = ArrayList<DriveFile>()
         var page = 1
@@ -315,7 +315,7 @@ class BaiduDriveRepository @Inject constructor(
             list.optJSONObject(i)?.let { o ->
                 out.add(
                     DriveFile(
-                        // v7.4.1：fid 存 path（百度 dir 参数用路径，
+                        // fid 存 path（百度 dir 参数用路径，
                         // 子目录浏览传 path；下载时 filemetas 接受 path）
                         fid = o.optString("path"),
                         name = o.optString("server_filename"),
@@ -347,7 +347,7 @@ class BaiduDriveRepository @Inject constructor(
                 throw IllegalStateException("百度文件元数据获取失败——详见日志")
             }
             // locatedownload 签名（youth 规格：本地 SHA1/MD5）
-            // v7.4.1：签名用 filemetas 返回的 fs_id（fid 现在是 path）
+            // 签名用 filemetas 返回的 fs_id（fid 现在是 path）
             val now = System.currentTimeMillis().toString()
             val rand = sha1Hex("$uk$sk${now}0")
             val sign = md5Hex("${md5}_${uk}_${fsId}_$now")
@@ -379,7 +379,7 @@ class BaiduDriveRepository @Inject constructor(
         listOf(getDownloadUrl(fid))
 
     /**
-     * v0.5：Cookie 实测验证——账号页保存后即时调一次 youth list
+     * Cookie 实测验证——账号页保存后即时调一次 youth list
      * （dir=/ num=1），把「键齐全=已登录」的假象当场戳穿。
      * 返回 conclusive=false 表示本次无法下结论（如 Cookie 为空）。
      */

@@ -15,7 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 下载历史存储（v5.0.0：v3.2.8 history.json 原生等价）。
+ * 下载历史存储（history.json 原生等价）。
  *
  * JSON 文件（外部私有目录 history.json）+ StateFlow 驱动历史屏。
  * 语义对齐旧版：新条目插队头 / 上限 200 / enabled 开关 /
@@ -93,7 +93,7 @@ class DownloadHistoryStore @Inject constructor(
             }
             file.writeText(root.toString())
         } catch (_: Exception) {
-            // 写盘失败静默（内存态兜底——v3.2.8 同约束）
+            // 写盘失败静默（内存态兜底——同约束）
         }
     }
 

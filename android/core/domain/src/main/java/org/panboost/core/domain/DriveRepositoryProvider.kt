@@ -1,7 +1,7 @@
 package org.panboost.core.domain
 
 /**
- * 网盘仓库工厂（v7.5.0：直链刷新用）。
+ * 网盘仓库工厂（直链刷新用）。
  *
  * 下载 Worker 拿到的是"某网盘某文件"的直链，直链过期时需要**回到
  * 原网盘重新解析**——但 Worker 处于 :core:data，不应认识五家具体

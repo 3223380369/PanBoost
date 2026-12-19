@@ -13,7 +13,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 蓝奏云分享解析（v5.0.0：v3.2.8 resolve_lanzou 原生迁移）。
+ * 蓝奏云分享解析（resolve_lanzou 原生迁移）。
  *
  * HTML 页面流（无 JSON API 前段，Retrofit 不适用——纯 OkHttp）：
  * 1. GET 分享页 → 正则取 iframe src（fn? 下载入口）
@@ -115,12 +115,12 @@ class LanzouShareResolver @Inject constructor(
         }
 
     /**
-     * GET + acw_sc__v2 挑战多轮循环（v0.12）。
+     * GET + acw_sc__v2 挑战多轮循环（）。
      *
      * - 答案存进程级 AcwSession——与主页仓库共享，任一处解算
-     *   成功全进程复用（v0.11 两类各自缓存，同一答案重复解算）
+     *   成功全进程复用（两类各自缓存，同一答案重复解算）
      * - 循环至多 [MAX_ACW_ROUNDS] 轮：服务器「挑战后仍挑战」时
-     *   逐轮重解，超限作废缓存（v0.11 单轮，连续挑战直接失败）
+     *   逐轮重解，超限作废缓存（单轮，连续挑战直接失败）
      */
     private fun get(url: String, headers: Map<String, String>): String {
         var round = 0
@@ -138,7 +138,7 @@ class LanzouShareResolver @Inject constructor(
         }
     }
 
-    /** 单轮 GET（带上当前 acw 答案；v0.14 手动日志——私有 client 无拦截器）。 */
+    /** 单轮 GET（带上当前 acw 答案；手动日志——私有 client 无拦截器）。 */
     private fun doGet(url: String, headers: Map<String, String>): String {
         val builder = Request.Builder().url(url)
         headers.forEach { (k, v) -> builder.header(k, v) }
@@ -166,7 +166,7 @@ class LanzouShareResolver @Inject constructor(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
                     "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
-        /** v0.12：acw 挑战最大循环轮次（与 LanzouDriveRepository 同值）。 */
+        /** acw 挑战最大循环轮次（与 LanzouDriveRepository 同值）。 */
         const val MAX_ACW_ROUNDS = 3
     }
 }

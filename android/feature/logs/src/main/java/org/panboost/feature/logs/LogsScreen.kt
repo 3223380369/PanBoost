@@ -54,7 +54,7 @@ fun LogsScreen(
     }
     Scaffold(
         topBar = {
-            // v0.7：分享（发微信/邮件）+ 存 TXT（落到系统下载目录）
+            // 分享（发微信/邮件）+ 存 TXT（落到系统下载目录）
             // 双通道。Android 10+ MediaStore 免权限；9- 需存储权限。
             val legacyPermission = androidx.activity.compose.rememberLauncherForActivityResult(
                 androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),

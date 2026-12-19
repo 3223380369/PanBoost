@@ -5,7 +5,7 @@ import org.json.JSONObject
 import org.panboost.core.domain.DriveFile
 
 /**
- * 迅雷云盘纯函数集（v0.4）：/drive/v1/files 响应解析。
+ * 迅雷云盘纯函数集（）：/drive/v1/files 响应解析。
  * 字段规格经 GeZi-downloader / alist thunder 驱动实证。
  */
 object XunleiKit {

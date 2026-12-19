@@ -6,12 +6,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** PanCatalog 单测（v5.4.1：数据完整性 + 检索语义）。 */
+/** PanCatalog 单测（数据完整性 + 检索语义）。 */
 class PanCatalogTest {
 
     @Test
     fun catalog_has8ImplementedPans() {
-        // v0.11：砍掉 10 家未接入浏览的占位网盘——只留 8 家全链路实现
+        // 砍掉 10 家未接入浏览的占位网盘——只留 8 家全链路实现
         assertEquals(8, PanCatalog.all.size)
         assertEquals(
             setOf("quark", "uc", "baidu", "alipan", "tianyi", "xunlei", "pan123", "lanzou"),

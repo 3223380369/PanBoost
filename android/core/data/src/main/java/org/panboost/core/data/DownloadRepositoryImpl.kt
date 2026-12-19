@@ -25,7 +25,7 @@ import javax.inject.Singleton
  * - 任务唯一性：uniqueWork 名 = "download-{id}" + ExistingWorkPolicy
  *   .KEEP —— 重复 enqueue 同 id 不重复排队（第 3 周验收项
  *   "无重复排队"在本层落实）；retry 用 REPLACE 顶替失败任务
- * - v4.1.0：真实 URL 走 MultiThreadDownloadWorker（Range 分块
+ * - 真实 URL 走 MultiThreadDownloadWorker（Range 分块
  *   并发 + part 断点续传 + 前台服务 dataSync——Android 14+ 长时
  *   Worker 规范，退后台不被冻结）
  * - 进度：WorkInfo.progress.bytes → DownloadTask.downloadedBytes
@@ -38,9 +38,9 @@ class DownloadRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
     private val history: DownloadHistoryStore,
     private val appLog: org.panboost.core.logging.AppLog,
-    // v7.5.0：任务参数持久化（WorkInfo 不含 inputData——重试/恢复靠它）
+    // 任务参数持久化（WorkInfo 不含 inputData——重试/恢复靠它）
     private val params: DownloadTaskParamsStore,
-    // v0.15：全局下载偏好（线程数/渐进/突破保护），对所有入口统一下发
+    // 全局下载偏好（线程数/渐进/突破保护），对所有入口统一下发
     private val prefs: DownloadPrefs,
 ) : DownloadRepository {
 
@@ -48,7 +48,7 @@ class DownloadRepositoryImpl @Inject constructor(
         get() = WorkManager.getInstance(context)
 
     override fun enqueue(task: DownloadTask) {
-        // v0.15：用全局偏好覆盖任务线程选择——修复"从网盘文件列表点下载
+        // 用全局偏好覆盖任务线程选择——修复"从网盘文件列表点下载
         // 时 UI 选择的线程数根本没传进去"的缺陷。所有入口一致生效。
         val effective = applyPrefs(task)
         params.put(effective.id, effective.toParams())
@@ -65,7 +65,7 @@ class DownloadRepositoryImpl @Inject constructor(
     }
 
     /**
-     * v0.15：全局偏好覆盖到任务。
+     * 全局偏好覆盖到任务。
      *
      * 只有一个例外：直链下载入口在 DownloadViewModel 里已把用户当场选的
      * 值写进 task.threadsChoice，且该值 == 当前 prefs（切换时即写回），
@@ -94,7 +94,7 @@ class DownloadRepositoryImpl @Inject constructor(
                 TimeUnit.SECONDS,
             )
             .addTag(TAG)
-            // v7.8.0：把稳定任务 id 打进 tag——WorkInfo 能读到 tags，
+            // 把稳定任务 id 打进 tag——WorkInfo 能读到 tags，
             // 但读不到 inputData。有了它，任务还在排队（还没上报进度）
             // 时也能还原真实身份，进而查到参数、接上旧分片。
             .addTag(taskTag(task.id))
@@ -102,29 +102,29 @@ class DownloadRepositoryImpl @Inject constructor(
         return request
     }
 
-    /** 真实下载（v4.1.0：多线程分块 + 前台服务 dataSync）。 */
+    /** 真实下载（多线程分块 + 前台服务 dataSync）。 */
     private fun urlRequest(task: DownloadTask): OneTimeWorkRequest =
         OneTimeWorkRequestBuilder<MultiThreadDownloadWorker>()
             .setInputData(
                 workDataOf(
                     MultiThreadDownloadWorker.KEY_URL to task.url,
                     MultiThreadDownloadWorker.KEY_URLS to task.extraUrls.toTypedArray(),
-                    // v6.2.0：panKey 传 Worker 按 PanCatalog 动态算
+                    // panKey 传 Worker 按 PanCatalog 动态算
                     // Cookie/Referer/UA（此前写死夸克——其他网盘必失败）
                     MultiThreadDownloadWorker.KEY_PAN to task.panKey,
-                    // v7.5.0：fid 用于直链过期后回原网盘重解析
+                    // fid 用于直链过期后回原网盘重解析
                     MultiThreadDownloadWorker.KEY_FID to task.fid,
                     MultiThreadDownloadWorker.KEY_THREADS to parseThreads(task.threadsChoice),
-                    // v7.8.0：稳定任务 id——分片目录按它命名，重试才能
+                    // 稳定任务 id——分片目录按它命名，重试才能
                     // 接上同一批 part（旧实现用 work id，重试=新目录=重下）
                     MultiThreadDownloadWorker.KEY_TASK_ID to task.id,
                     MockDownloadWorker.KEY_FILE_NAME to task.fileName,
                     MockDownloadWorker.KEY_MIME to task.mimeType,
-                    // v8.2.0：整夹下载相对路径（落盘建子目录用）
+                    // 整夹下载相对路径（落盘建子目录用）
                     MultiThreadDownloadWorker.KEY_RELATIVE_PATH to task.relativePath,
                 )
             )
-            // v8.3.0：任务级自动重试的退避（Worker 在瞬时失败时返回
+            // 任务级自动重试的退避（Worker 在瞬时失败时返回
             // Result.retry()）——指数退避 10s/20s/40s，避免失败风暴。
             .setBackoffCriteria(
                 BackoffPolicy.EXPONENTIAL,
@@ -132,7 +132,7 @@ class DownloadRepositoryImpl @Inject constructor(
                 TimeUnit.SECONDS,
             )
             .addTag(TAG)
-            // v7.8.0：把稳定任务 id 打进 tag——WorkInfo 能读到 tags，
+            // 把稳定任务 id 打进 tag——WorkInfo 能读到 tags，
             // 但读不到 inputData。有了它，任务还在排队（还没上报进度）
             // 时也能还原真实身份，进而查到参数、接上旧分片。
             .addTag(taskTag(task.id))
@@ -148,7 +148,7 @@ class DownloadRepositoryImpl @Inject constructor(
                     .also { tasks -> tasks.forEach(::recordHistoryIfNeeded) }
             }
 
-    /** 终态落史（v5.0.0：v3.2.8 add_history 语义——完成/失败/取消各一条，幂等）。 */
+    /** 终态落史（add_history 语义——完成/失败/取消各一条，幂等）。 */
     private fun recordHistoryIfNeeded(task: DownloadTask) {
         val terminal = task.status == DownloadStatus.SUCCEEDED
                 || task.status == DownloadStatus.FAILED
@@ -185,9 +185,9 @@ class DownloadRepositoryImpl @Inject constructor(
     }
 
     override fun retry(task: DownloadTask) {
-        // v5.3.3：重试重建原任务（此前误用 MockDownloadWorker——
+        // 重试重建原任务（此前误用 MockDownloadWorker——
         // "点击重试后自动变成模拟下载"的根因）
-        // v7.5.0：参数先落库，保证下次 toTask 仍能还原真实 URL/fid
+        // 参数先落库，保证下次 toTask 仍能还原真实 URL/fid
         val effective = applyPrefs(task)
         params.put(effective.id, effective.toParams())
         val request = if (effective.url.startsWith("mock://")) {
@@ -204,7 +204,7 @@ class DownloadRepositoryImpl @Inject constructor(
 
     private fun toTask(info: WorkInfo): DownloadTask {
         val workId = info.id.toString()
-        // v7.8.0：**稳定任务 id**。旧实现直接拿 work id 当任务 id，
+        // **稳定任务 id**。旧实现直接拿 work id 当任务 id，
         // 而 work id 每次重试都会变，于是：
         //   ① 参数库按 task.id 存、按 workId 取 —— 永远查不到，
         //      重试时 URL 退化成 mock://，又变回"模拟下载"；
@@ -241,7 +241,7 @@ class DownloadRepositoryImpl @Inject constructor(
         }
         return DownloadTask(
             id = id,
-            // v7.5.0：真实 URL 优先（旧实现恒填 mock://，重试即退化为模拟下载）
+            // 真实 URL 优先（旧实现恒填 mock://，重试即退化为模拟下载）
             url = p?.url?.takeIf { it.isNotBlank() } ?: "mock://$fileName",
             fileName = fileName,
             mimeType = p?.mime ?: "application/octet-stream",
@@ -258,7 +258,7 @@ class DownloadRepositoryImpl @Inject constructor(
         )
     }
 
-    /** DownloadTask → 参数库记录（v7.5.0）。 */
+    /** DownloadTask → 参数库记录（）。 */
     private fun DownloadTask.toParams() = DownloadTaskParamsStore.Params(
         url = url,
         extraUrls = extraUrls,
@@ -272,10 +272,10 @@ class DownloadRepositoryImpl @Inject constructor(
 
     private fun uniqueName(id: String) = "download-$id"
 
-    /** v7.8.0：任务 id 的 tag 前缀（WorkInfo.tags 可读，inputData 不可读）。 */
+    /** 任务 id 的 tag 前缀（WorkInfo.tags 可读，inputData 不可读）。 */
     private fun taskTag(id: String) = "$TASK_TAG_PREFIX$id"
 
-    /** 线程选择解析（v5.1.0："auto"→0 哨兵；数字 clamp [1,1024]）。 */
+    /** 线程选择解析（"auto"→0 哨兵；数字 clamp [1,1024]）。 */
     private fun parseThreads(choice: String): Int = when {
         choice.equals("auto", ignoreCase = true) ->
             MultiThreadDownloadWorker.AUTO_THREADS
@@ -286,7 +286,7 @@ class DownloadRepositoryImpl @Inject constructor(
     companion object {
         private const val TAG = "panboost-download"
 
-        /** v7.8.0：任务 id 的 tag 前缀。 */
+        /** 任务 id 的 tag 前缀。 */
         private const val TASK_TAG_PREFIX = "task:"
 
         private const val BACKOFF_SECONDS = 10L

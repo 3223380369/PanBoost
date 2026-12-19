@@ -69,7 +69,7 @@ object BrandGradient {
     val cool = listOf(AuroraPalette.Indigo500, AuroraPalette.Teal400)
     val warm = listOf(AuroraPalette.Orange500, Color(0xFFEF4444))
     val success = listOf(AuroraPalette.Success, Color(0xFF10B981))
-    // v0.22 Expressive：更鲜亮的四段渐变（Hero 卡片 / 装饰光斑）
+    // Expressive：更鲜亮的四段渐变（Hero 卡片 / 装饰光斑）
     val aurora = listOf(Color(0xFF4F46E5), Color(0xFF7C3AED), Color(0xFF0EA5E9))
     val dusk = listOf(Color(0xFF312E81), Color(0xFF6D28D9), Color(0xFFBE185D))
 }

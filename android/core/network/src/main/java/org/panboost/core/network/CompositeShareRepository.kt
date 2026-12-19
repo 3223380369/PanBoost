@@ -6,9 +6,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 分享链接解析分发器（v5.0.0；v0.3 扩容到 8 家；v0.23 补百度网盘）。
+ * 分享链接解析分发器（扩容到 8 家；补百度网盘）。
  *
- * 按 URL 域名特征路由到对应实现；v0.3 新增五家**免登录公开分享**
+ * 按 URL 域名特征路由到对应实现；新增五家**免登录公开分享**
  * 直链（GDrive/Dropbox/OneDrive/Box/Yandex——PublicShareResolver）。
  * 未识别的链接给出支持清单 + 点名网盘提示。
  */
@@ -50,7 +50,7 @@ class CompositeShareRepository @Inject constructor(
                 publicShares.resolve(shareUrl, "yandex")
 
             else -> {
-                // v0.3：能识别出网盘就点名（如"百度网盘"），避免笼统报错。
+                // 能识别出网盘就点名（如"百度网盘"），避免笼统报错。
                 val pan = org.panboost.core.domain.PanCatalog.byShareUrl(shareUrl)
                 val target = pan?.let { "「${pan.name}」的" } ?: ""
                 throw IllegalArgumentException(
@@ -62,7 +62,7 @@ class CompositeShareRepository @Inject constructor(
     }
 
     /**
-     * v0.23：百度分享的直链是延迟解析的（下载选中文件时才转存取链），
+     * 百度分享的直链是延迟解析的（下载选中文件时才转存取链），
      * 其余网盘在 resolve 阶段已拿到直链，直接返回即可。
      */
     override suspend fun resolveDownloadUrl(

@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * acw_sc__v2 会话单测（v0.12——答案进程级共享 + 作废语义）。
+ * acw_sc__v2 会话单测（——答案进程级共享 + 作废语义）。
  */
 class AcwSessionTest {
 

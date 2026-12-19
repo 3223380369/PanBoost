@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Aimd 并发控制器单测（v7.6.0）。
+ * Aimd 并发控制器单测（）。
  *
  * 覆盖 TCP Reno 语义的四条主干：指数爬升、触阈转加性、
  * 限流乘性回退、下限保护。
@@ -122,7 +122,7 @@ class AimdTest {
 
     @Test
     fun `渐进模式撞限流后能恢复爬回目标`() {
-        // v0.15：渐进模式（recoverAfterMs>0）撞墙回退后，安静够久应重新
+        // 渐进模式（recoverAfterMs>0）撞墙回退后，安静够久应重新
         // 慢启动并把 ssthresh 抬回 ceiling，从而爬回用户选的目标值——
         // 修复旧 AIMD"撞一次就永久回不去"的缺陷。
         val a = Aimd(floor = 4, ceiling = 512, start = 8, recoverAfterMs = 3_000L)
@@ -157,7 +157,7 @@ class AimdTest {
 
     @Test
     fun `云析模式 floor等于ceiling时撞限流并发不下降`() {
-        // v8.1.0：Worker 以 floor=ceiling=用户选择值构造 Aimd（云析模式）。
+        // Worker 以 floor=ceiling=用户选择值构造 Aimd（云析模式）。
         // 这锁定了"撞限流不吞吞吐"的不变量——防止以后又改回压到个位数导致 258KB/s。
         val a = Aimd(floor = 32, ceiling = 32, start = 32)
         repeat(20) { a.onThrottled() }

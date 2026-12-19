@@ -7,7 +7,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 123 云盘分享仓库（v5.0.0：v3.2.8 resolve_pan123 原生迁移）。
+ * 123 云盘分享仓库（resolve_pan123 原生迁移）。
  *
  * 公开分享**免登录**（与夸克不同）。两步流：
  * 1. GET /api/share/info?shareKey&pwd → ShareKey/ShareKeyID

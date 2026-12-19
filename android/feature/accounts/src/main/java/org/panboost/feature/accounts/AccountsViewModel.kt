@@ -18,13 +18,13 @@ import org.panboost.core.network.TokenKit
 import javax.inject.Inject
 
 /**
- * 账号屏 ViewModel（v4.3.0：v3.2.8 账簿回补）。
+ * 账号屏 ViewModel（账簿回补）。
  *
  * entries 直通车：AccountRepository.observeAll（Cookie 版本号
  * 驱动——登录/删除/粘贴即时刷新徽标）。Remove 清 Cookie；
- * SavePaste 手动粘贴 Cookie（登录失败兜底路径，v3.2.8 同款）。
+ * SavePaste 手动粘贴 Cookie（登录失败兜底路径，同款）。
  *
- * v0.5：粘贴值先清洗（剥 Cookie: 前缀/换行/引号/属性片段），
+ * 粘贴值先清洗（剥 Cookie: 前缀/换行/引号/属性片段），
  * 百度保存后**即时实测**——键齐全≠登录有效，-6 假象当场戳穿。
  */
 @HiltViewModel
@@ -38,7 +38,7 @@ class AccountsViewModel @Inject constructor(
     private val _dialog = MutableStateFlow(DialogState())
     private val _snackbar = MutableStateFlow<String?>(null)
 
-    // v0.6：实测结果（panKey → ok）。Cookie 内容变了才重测。
+    // 实测结果（panKey → ok）。Cookie 内容变了才重测。
     private val _verifyResults = MutableStateFlow<Map<String, Boolean>>(emptyMap())
     private val _verifyDetails = MutableStateFlow<Map<String, String>>(emptyMap())
     private val probedCookie = mutableMapOf<String, String>()
@@ -46,7 +46,7 @@ class AccountsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             accounts.observeAll().collect { entries ->
-                // v0.10：对每家已实现且存了凭证的网盘逐个实测（串行，
+                // 对每家已实现且存了凭证的网盘逐个实测（串行，
                 // 避免并发打爆；某家失败不影响其他家徽标）
                 for (entry in entries) {
                     val key = entry.pan.key
@@ -124,7 +124,7 @@ class AccountsViewModel @Inject constructor(
             _snackbar.value = "请先粘贴凭证内容"
             return
         }
-        // v0.40：Token 型网盘（阿里/迅雷/123）的登录态在 localStorage，根本没有
+        // Token 型网盘（阿里/迅雷/123）的登录态在 localStorage，根本没有
         // Cookie 可粘贴——此前这里一律 setCookie，导致这几家「粘贴也存不进去」。
         // 复用与登录页同一条 TokenKit 解析路径，按网盘分流。
         if (PanCatalog.byKey(panKey)?.tokenKeys?.isNotEmpty() == true) {
@@ -164,7 +164,7 @@ class AccountsViewModel @Inject constructor(
         _snackbar.value = "Cookie 已保存（登录态验证通过）".takeIf {
             accounts.isVerified(panKey, value)
         } ?: "Cookie 已保存（未验证——可尝试下载）"
-        // v0.5：百度保存后即时实测（键齐全≠登录有效——真机 -6 实锤）
+        // 百度保存后即时实测（键齐全≠登录有效——真机 -6 实锤）
         if (panKey == "baidu") {
             viewModelScope.launch {
                 val r = baiduRepo.verifyCookie(value)

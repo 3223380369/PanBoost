@@ -28,28 +28,28 @@ abstract class RepositoryModule {
         impl: QuarkDriveRepository,
     ): DriveRepository
 
-    // v5.0.0：分享链接解析分发（夸克/123/蓝奏）
+    // 分享链接解析分发（夸克/123/蓝奏）
     @Binds
     @Singleton
     abstract fun bindShareRepository(
         impl: CompositeShareRepository,
     ): ShareRepository
 
-    // v4.3.0：多网盘账号仓库（CookieStore 多网盘化）
+    // 多网盘账号仓库（CookieStore 多网盘化）
     @Binds
     @Singleton
     abstract fun bindAccountRepository(
         impl: MultiPanCookieStore,
     ): AccountRepository
 
-    // v0.4：迅雷网页 captcha 离屏续签器
+    // 迅雷网页 captcha 离屏续签器
     @Binds
     @Singleton
     abstract fun bindXunleiCaptchaProvider(
         impl: XunleiCaptchaRefresher,
     ): XunleiCaptchaProvider
 
-    // v7.5.0：panKey → 仓库（下载 Worker 直链过期后回原网盘重解析）
+    // panKey → 仓库（下载 Worker 直链过期后回原网盘重解析）
     @Binds
     @Singleton
     abstract fun bindDriveRepositoryProvider(

@@ -16,16 +16,16 @@ data class DownloadTask(
     val downloadedBytes: Long = 0L,
     val status: DownloadStatus = DownloadStatus.QUEUED,
     val progress: Float = 0f,
-    /** 实时速率 B/s（v5.0.0：Worker 滑动窗口）。 */
+    /** 实时速率 B/s（Worker 滑动窗口）。 */
     val speedBps: Long = 0L,
-    /** 线程选择（v5.1.0：auto/8~1024，默认 512）。 */
+    /** 线程选择（auto/8~1024，默认 512）。 */
     val threadsChoice: String = "512",
-    /** 发起网盘（v6.2.0：Worker 按此查 PanCatalog 算 Cookie/Referer/UA）。 */
+    /** 发起网盘（Worker 按此查 PanCatalog 算 Cookie/Referer/UA）。 */
     val panKey: String = "",
-    /** 多直链（v6.3.0：CDN 节点轮换并发——首条为主链）。 */
+    /** 多直链（CDN 节点轮换并发——首条为主链）。 */
     val extraUrls: List<String> = emptyList(),
     /**
-     * 网盘文件 id（v7.5.0）。
+     * 网盘文件 id（）。
      *
      * 直链带过期参数（夸克 e=、百度 locatedownload 签名），大文件
      * 下载途中过期是常态。Worker 凭 fid + panKey 回原网盘重解析，
@@ -33,7 +33,7 @@ data class DownloadTask(
      */
     val fid: String = "",
     /**
-     * 整夹下载时该文件在文件夹内的相对路径（如 "剧集/第1集.mp4"，v8.2.0）。
+     * 整夹下载时该文件在文件夹内的相对路径（如 "剧集/第1集.mp4"，）。
      * 为空表示单文件下载，落盘到 PanBoost 根目录。Worker 据此建子目录。
      */
     val relativePath: String = "",

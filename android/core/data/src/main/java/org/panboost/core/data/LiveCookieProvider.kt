@@ -8,7 +8,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 下载请求的实时 Cookie 供给（v7.6.0）。
+ * 下载请求的实时 Cookie 供给（）。
  *
  * ## 为什么必须有这一层
  *

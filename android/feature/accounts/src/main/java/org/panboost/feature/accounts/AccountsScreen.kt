@@ -131,7 +131,7 @@ internal fun AccountsScreenContent(
     uiState.pasteDialogFor?.let { pasteKey ->
         val panInfo = PanCatalog.byKey(pasteKey)
         val panName = panInfo?.name.orEmpty()
-        // v0.40：Token 型网盘（阿里/迅雷/123）粘贴的是令牌/storage JSON，不是 Cookie
+        // Token 型网盘（阿里/迅雷/123）粘贴的是令牌/storage JSON，不是 Cookie
         val isTokenPan = panInfo?.tokenKeys?.isNotEmpty() == true
         AlertDialog(
             onDismissRequest = { onIntent(AccountsIntent.ClosePasteDialog) },
@@ -198,7 +198,7 @@ private fun AccountCard(
             }
         }
         StatusBadge(
-            // v0.6：键齐全≠登录有效——实测结果直接反映到徽标
+            // 键齐全≠登录有效——实测结果直接反映到徽标
             text = when {
                 entry.verified && verifyOk == false -> "实测无效"
                 entry.verified && verifyOk == true -> "已登录·实测✓"

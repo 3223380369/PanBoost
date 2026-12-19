@@ -99,12 +99,12 @@ internal fun DownloadScreenContent(
                     shape = RoundedCornerShape(Metrics.tile),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                // v0.23：8 个线程档位一行放不下（溢出/挤压变形）——改 FlowRow 自动换行
+                // 8 个线程档位一行放不下（溢出/挤压变形）——改 FlowRow 自动换行
                 ThreadsChips(
                     selected = uiState.threadsChoice,
                     onSelect = { onIntent(DownloadIntent.ThreadsChanged(it)) },
                 )
-                // v0.16：默认全自动动态调度——不再需要手动开关。
+                // 默认全自动动态调度——不再需要手动开关。
                 // 线程数=并发上限，系统按实测吞吐自动爬山找最优值，撞限流自动退避恢复。
                 Text(
                     text = "智能调度：从保守并发起步，按实测速度自动加减连接、撞限流自动退避恢复。" +

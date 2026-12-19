@@ -3,7 +3,7 @@ package org.panboost.core.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** core:ui 格式化单测（v5.4.1）。 */
+/** core:ui 格式化单测（）。 */
 class FormatTest {
 
     @Test

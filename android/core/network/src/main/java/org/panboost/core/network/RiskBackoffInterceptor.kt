@@ -7,7 +7,7 @@ import javax.inject.Singleton
 import kotlin.random.Random
 
 /**
- * 429/503 频控自动退避（v0.12）。
+ * 429/503 频控自动退避（）。
  *
  * 旧行为：网盘返回 429 时只把它翻译成错误文案弹给用户——
  * 用户得手动再点一次。高频操作（列目录翻页、全网盘实测）
@@ -22,7 +22,7 @@ import kotlin.random.Random
  * - 最多重试 [maxRetry] 次（默认 2），仍失败则原样返回响应
  * - 每次退避写 `risk` 日志——用户导出日志即可看到风控节奏
  *
- * 退避期间不换 UA（v6.0 结论：真客户端 UA 恒定，轮换是指纹）。
+ * 退避期间不换 UA（结论：真客户端 UA 恒定，轮换是指纹）。
  */
 @Singleton
 class RiskBackoffInterceptor @Inject constructor(

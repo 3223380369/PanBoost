@@ -18,9 +18,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 阿里云盘仓库（v0.4：Web 端同源 API）。
+ * 阿里云盘仓库（Web 端同源 API）。
  *
- * 端点全部经 messense/aliyundrive-webdav v1.11（Web 路线，长期实战）
+ * 端点全部经 messense/aliyundrive-webdav （Web 路线，长期实战）
  * 与 alipan.com 官方 Web 包（6.8.12-web bundle）双源核实：
  * - 刷新：POST api.aliyundrive.com/token/refresh（仅 refresh_token，
  *   无 client_id——Web 应用自己就这么刷）；响应含 access_token /

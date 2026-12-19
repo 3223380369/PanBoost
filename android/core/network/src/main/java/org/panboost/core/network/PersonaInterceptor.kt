@@ -5,9 +5,9 @@ import okhttp3.Request
 import okhttp3.Response
 
 /**
- * 拟人化请求头（v5.1.0 起；v7.5.0 按请求类型分档）。
+ * 拟人化请求头（起；按请求类型分档）。
  *
- * 关键认知（v7.5.0 修正）：浏览器对不同类型请求发的头**不是同一套**。
+ * 关键认知（修正）：浏览器对不同类型请求发的头**不是同一套**。
  * 旧实现给所有请求都套 `Accept: text/html...` + `Sec-Fetch-Dest: document`
  * ——对分块下载（Range）来说这是明显异常的组合：真实浏览器取媒体/
  * 文件时发的是 `Accept: *` + `Sec-Fetch-Dest: empty` + `no-cors`。
@@ -19,7 +19,7 @@ import okhttp3.Response
  *
  * 固定不动的部分：
  * - `Accept-Encoding: identity`：Range 分段必须禁用透明压缩，否则
- *   Content-Length 与解压后字节错位会写坏文件（v3.2.8 实锤）
+ *   Content-Length 与解压后字节错位会写坏文件（实锤）
  * - UA 恒定不轮换：OpenList / quark-auto-save 双实锤，真客户端 UA
  *   恒定，轮换恰是机器人指纹
  */
@@ -62,7 +62,7 @@ class PersonaInterceptor : Interceptor {
     }
 
     /**
-     * 从 UA 反推请求方画像（v7.6.0）。
+     * 从 UA 反推请求方画像（）。
      *
      * 旧实现把 client hints **写死**成
      * `sec-ch-ua: "124"...` + `?0` + `"Windows"`，与 UA 无关。一旦 UA
@@ -150,7 +150,7 @@ class PersonaInterceptor : Interceptor {
         private val CHROME_UA = Regex("Chrome/|Chromium/|Edg/", RegexOption.IGNORE_CASE)
 
         /**
-         * v6.0.0：UA 轮换已移除——OpenList(25217★)/quark-auto-save(3072★)
+         * UA 轮换已移除——OpenList(25217★)/quark-auto-save(3072★)
          * 双实锤：真客户端 UA 恒定，轮换恰是机器人指纹（风控信号）。
          * 退避重试不再换 UA（靠并发收缩+等待解除风控）。
          */

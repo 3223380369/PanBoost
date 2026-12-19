@@ -4,7 +4,7 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 分片内容自校验（v8.3.0，纯逻辑、可单测；借鉴云析 DownloadManager）。
+ * 分片内容自校验（纯逻辑、可单测；借鉴云析 DownloadManager）。
  *
  * ## 解决什么
  *

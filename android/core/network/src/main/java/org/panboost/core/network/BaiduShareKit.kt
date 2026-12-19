@@ -4,7 +4,7 @@ import org.json.JSONObject
 import java.net.URLDecoder
 
 /**
- * 百度网盘分享链接纯函数工具（v0.23）。
+ * 百度网盘分享链接纯函数工具（）。
  *
  * 规格来源（2026-12 实测，见 RESEARCH.md 0.23 节）：
  * - 分享 ID：`pan.baidu.com/s/1xxxxxxxx` 中 `1` 开头的整串是 surlFull，
@@ -44,7 +44,7 @@ object BaiduShareKit {
     private val PWD_RE = Regex("""[?&]pwd=([A-Za-z0-9]+)""")
 
     /**
-     * v0.24：把 Android WebView 默认 UA 洗成"普通手机 Chrome"UA。
+     * 把 Android WebView 默认 UA 洗成"普通手机 Chrome"UA。
      *
      * 默认 UA 形如 `... Android 14; Pixel 8 Build/xxx; wv) ... Version/4.0
      * Chrome/131.0.6778.135 Mobile Safari/537.36`：`wv` 是 WebView 标记、

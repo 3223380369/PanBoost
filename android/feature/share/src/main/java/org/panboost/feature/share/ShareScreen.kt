@@ -84,7 +84,7 @@ fun ShareScreen(
             viewModel.onIntent(ShareIntent.SnackbarShown)
         }
     }
-    // v0.23：直链到手（含百度转存取链）后再跳下载页
+    // 直链到手（含百度转存取链）后再跳下载页
     LaunchedEffect(uiState.openDownload) {
         if (uiState.openDownload) {
             viewModel.onIntent(ShareIntent.DownloadOpened)
@@ -100,7 +100,7 @@ fun ShareScreen(
 }
 
 /**
- * 可识别的分享链接（v0.23：补百度/123/蓝奏/公开分享——旧版只认夸克，
+ * 可识别的分享链接（补百度/123/蓝奏/公开分享——旧版只认夸克，
  * 从百度复制链接进来连"已从剪贴板识别"都不弹）。
  */
 private const val ShareUrlPattern =

@@ -4,7 +4,7 @@ import org.panboost.core.domain.SequentialCommit
 import java.io.File
 
 /**
- * v7.9.0：顺序落盘装配器的控制块（状态持久化层）。
+ * 顺序落盘装配器的控制块（状态持久化层）。
  *
  * 配合 [MediaStoreDownloadsWriter.SeekableOutput] 实现"边下边写最终文件、
  * 免合并、峰值磁盘 1×"。本类只管**状态**，实际按 offset 写入由

@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * v0.3：18 家网盘目录完整性门禁。
+ * 18 家网盘目录完整性门禁。
  *
  * 一次真机翻车（只登录百度却默认请求夸克 401）暴露的不是单点
  * bug，而是"目录/能力/仓库三张表各改各的"。这里把不变式钉死：
@@ -68,7 +68,7 @@ class PanCatalogIntegrityTest {
     }
 
     /**
-     * v0.40：Token 型网盘（登录态在 localStorage，靠令牌而非 Cookie 回填）
+     * Token 型网盘（登录态在 localStorage，靠令牌而非 Cookie 回填）
      * 是登录页采集与账号页粘贴兜底的分流依据——登录页据此决定扫 storage，
      * 账号页据此决定粘贴走 setToken 而非 setCookie。钉死这份分类，
      * 防止目录误改导致「阿里/迅雷/123 粘贴 Cookie 永远存不进去」回归。

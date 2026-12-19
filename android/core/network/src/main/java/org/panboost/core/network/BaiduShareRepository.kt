@@ -16,7 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 百度网盘分享解析（v0.23：补齐「百度没有适配」）。
+ * 百度网盘分享解析（补齐「百度没有适配」）。
  *
  * 流程（2026-12 实测，参考 OpenList/link-downloader/gopeed 三家实现）：
  *
@@ -87,7 +87,7 @@ class BaiduShareRepository @Inject constructor(
             "share",
             "[baidu] 已转存到「$toPath」——下载完成后可在百度网盘里删除该临时文件",
         )
-        // 复用既有已登录直链通道（filemetas + locatedownload 签名，v7.4.1 真机验证过）。
+        // 复用既有已登录直链通道（filemetas + locatedownload 签名，真机验证过）。
         // 转存是异步的（async=1），刚转完 filemetas 偶发查不到——短重试兜一下。
         var lastErr: Exception? = null
         repeat(3) { attempt ->

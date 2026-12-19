@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * QuarkShareKit 纯函数单测（v8.0.0）。
+ * QuarkShareKit 纯函数单测（）。
  *
  * 端到端链路需用户 Cookie 无法在沙箱全测，故把协议层逻辑
  * （转存 body / task 状态 / 直链提取）用 2026-12 实测抓包样本覆盖。

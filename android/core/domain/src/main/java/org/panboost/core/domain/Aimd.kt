@@ -1,7 +1,7 @@
 package org.panboost.core.domain
 
 /**
- * 并发自适应控制器（v7.6.0）——TCP Reno 的 AIMD 语义，纯 Kotlin 可单测。
+ * 并发自适应控制器（）——TCP Reno 的 AIMD 语义，纯 Kotlin 可单测。
  *
  * 为什么不是"用户选多少就一路开到多少"：
  *
@@ -30,12 +30,12 @@ class Aimd(
     private val rampMs: Long = RAMP_INTERVAL_MS,
     private val aiDivisor: Int = AI_DIVISOR,
     /**
-     * v0.15 渐进加速：撞限流后经过多少毫秒**无新限流**就重新进入慢启动，
+     * 渐进加速：撞限流后经过多少毫秒**无新限流**就重新进入慢启动，
      * 把 ssthresh 抬回 ceiling，从而能爬回用户选的目标线程数。
      *
      * 0 = 关闭（默认，保持原云析语义：撞墙后永久停在加性阶段）。
      * 渐进模式下 worker 传入 [RECOVER_MS]，修复"撞一次限流就再也回不到
-     * 512"的旧缺陷——当初正是该缺陷导致 v8.1.0 把 AIMD 整个锁死。
+     * 512"的旧缺陷——当初正是该缺陷导致 把 AIMD 整个锁死。
      */
     private val recoverAfterMs: Long = 0L,
 ) {
@@ -62,7 +62,7 @@ class Aimd(
     // 每次 tick 都重新初始化，慢启动永远爬不上去
     private var lastRampAt = NOT_STARTED
     private var aiCredits = 0
-    /** v0.15：最近一次限流时刻（渐进恢复用）。 */
+    /** 最近一次限流时刻（渐进恢复用）。 */
     private var lastThrottleAt = NOT_STARTED
 
     /**
@@ -72,7 +72,7 @@ class Aimd(
      * 时不该在恢复瞬间暴涨。
      */
     fun onTick(nowMs: Long): Int {
-        // v0.15 渐进恢复：撞限流后安静了 recoverAfterMs，说明这道墙已经
+        // 渐进恢复：撞限流后安静了 recoverAfterMs，说明这道墙已经
         // 过去（CDN 限速通常是短窗口），重新进慢启动把 ssthresh 抬回 ceiling，
         // 让并发能爬回用户选的目标——修复旧 AIMD"撞一次就永久回不去"的缺陷。
         if (recoverAfterMs > 0 && phase == Phase.CONGESTION_AVOIDANCE &&
@@ -128,7 +128,7 @@ class Aimd(
     fun onThrottled(): Int = onThrottled(NOT_STARTED)
 
     /**
-     * v0.15：带时刻的限流入口（渐进模式 worker 调用）。
+     * 带时刻的限流入口（渐进模式 worker 调用）。
      * [nowMs] 用于恢复计时；传 [NOT_STARTED]（-1）则不启用恢复，兼容旧行为。
      */
     fun onThrottled(nowMs: Long): Int {
@@ -147,7 +147,7 @@ class Aimd(
             if (throttledCount > 0) " 限流${throttledCount}次" else ""
 
     companion object {
-        /** v0.15：渐进模式撞限流后的恢复等待（3s）。 */
+        /** 渐进模式撞限流后的恢复等待（3s）。 */
         const val RECOVER_MS = 3_000L
         const val MIN_LIMIT = 4
         const val MAX_LIMIT = 1024

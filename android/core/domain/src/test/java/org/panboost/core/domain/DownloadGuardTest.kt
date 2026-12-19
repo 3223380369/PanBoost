@@ -8,7 +8,7 @@ import org.junit.Test
 import org.panboost.core.domain.DownloadGuard.Verdict
 
 /**
- * 响应守卫单测（v7.5.0）。
+ * 响应守卫单测（）。
  *
  * 覆盖"脏数据写盘"的每一条现实路径：Range 被忽略、Content-Range
  * 错位、HTML 挑战页冒充二进制、直链过期、限流。
@@ -115,7 +115,7 @@ class DownloadGuardTest {
 
     @Test
     fun `421夸克系签名失效也判为直链过期`() {
-        // v0.13：夸克 CDN 对 __puus 已轮换的旧直链返回 421——
+        // 夸克 CDN 对 __puus 已轮换的旧直链返回 421——
         // 语义同「签名失效」，刷新直链可救，不能误判 CLIENT_ERROR
         assertEquals(
             Verdict.EXPIRED,
@@ -143,7 +143,7 @@ class DownloadGuardTest {
 
     @Test
     fun `416 归为区间越界且值得换链重试`() {
-        // v7.8.0：416 不再并入 BAD_RANGE。BAD_RANGE 是"服务端回错区间"
+        // 416 不再并入 BAD_RANGE。BAD_RANGE 是"服务端回错区间"
         // （数据不可信、重试无用），416 是"服务端对象比请求区间短"
         // （对象被替换/长度过期）——换一条新签发的直链可能就对了。
         val v = DownloadGuard.judge(obs(code = 416))

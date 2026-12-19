@@ -12,7 +12,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 真实网络凭证校验器单测（v0.43）——MockWebServer 全真链路。
+ * 真实网络凭证校验器单测（）——MockWebServer 全真链路。
  *
  * 覆盖「服务端确认才有效」「无效明确结论」「网络异常不误判」三条核心契约。
  */

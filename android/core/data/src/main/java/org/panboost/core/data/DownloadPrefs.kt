@@ -6,7 +6,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 全局下载偏好（v0.15）。
+ * 全局下载偏好（）。
  *
  * ## 解决什么
  *
@@ -18,7 +18,7 @@ import javax.inject.Singleton
  * 在 enqueue/retry 时统一下发到所有下载入口，UI 侧在切换时写回。
  * 这样无论从哪个入口发起下载，偏好都一致生效。
  *
- * v0.16：并发具体值不再固定——AdaptiveClimber 在此上限内按实测吞吐
+ * 并发具体值不再固定——AdaptiveClimber 在此上限内按实测吞吐
  * 自动爬山找最优。手动的「渐进加速/突破保护」开关已移除。
  */
 @Singleton

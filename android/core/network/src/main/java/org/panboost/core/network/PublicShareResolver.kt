@@ -12,7 +12,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 公开分享直链解析器（v0.3：Google Drive / Dropbox / OneDrive /
+ * 公开分享直链解析器（Google Drive / Dropbox / OneDrive /
  * Box / Yandex 五家公开分享——**免登录**，纯公开 HTTP 端点）。
  *
  * 这五家的分享下载不依赖账号登录，属于真实可交付能力（区别于

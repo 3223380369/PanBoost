@@ -20,9 +20,9 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 /**
- * 网络层 Hilt 装配（v5.3.0 拦截器泛化重写）。
+ * 网络层 Hilt 装配（拦截器泛化重写）。
  *
- * v5.2.x 及之前的架构错误（用户实锤"问题依旧"+"不要写死夸克"）：
+ * .x 及之前的架构错误（用户实锤"问题依旧"+"不要写死夸克"）：
  * - Cookie 查询域写死 pan.quark.cn/quark.cn，而 API 请求 host 是
  *   drive-pc.quark.cn——RFC 6265 下应**按请求 host 查** getCookie，
  *   才能拿到"会发给该 host 的全部 cookie"（含父域 .quark.cn 的
@@ -30,7 +30,7 @@ import javax.inject.Singleton
  *   根因）。
  * - 拦截器只服务夸克——UC 等同源网盘接入即坏。
  *
- * v5.3.0：**通用网盘 Cookie 拦截器**——按请求 host 反查 PanCatalog
+ * **通用网盘 Cookie 拦截器**——按请求 host 反查 PanCatalog
  * 网盘域（任意网盘自动工作）；Cookie 三层供给：
  * 1. WebView 全局 Cookie 罐实时读（按请求 host + 该网盘全部域，
  *    登录后一切轮换自动反映）
@@ -42,7 +42,7 @@ import javax.inject.Singleton
 object NetworkModule {
 
     /**
-     * 通用网盘 Cookie 拦截器（v5.3.0：网盘无关）。
+     * 通用网盘 Cookie 拦截器（网盘无关）。
      *
      * - host 匹配：请求 host 的任意后缀 == PanCatalog 某网盘的某域
      * - Cookie 供给：该网盘全部域的 WebView 罐实时值（按域逐个查，
@@ -70,11 +70,11 @@ object NetworkModule {
                     "quark" -> builder.header("User-Agent", QuarkApi.CLIENT_UA)
                         .header("Referer", QuarkApi.REFERER)
                         .header("Origin", "https://pan.quark.cn")
-                    // v6.6.0：UC clouddrive API（OpenList quark_uc 实证同源家族）
+                    // UC clouddrive API（OpenList quark_uc 实证同源家族）
                     "uc" -> builder.header("User-Agent", org.panboost.core.network.UcApi.CLIENT_UA)
                         .header("Referer", org.panboost.core.network.UcApi.REFERER)
                         .header("Origin", "https://drive.uc.cn")
-                    // v7.0.0：天翼 web API（OpenList 189 驱动规格）
+                    // 天翼 web API（OpenList 189 驱动规格）
                     "tianyi" -> builder.header("Referer", "https://cloud.189.cn/")
                 }
                 snapshot = accounts.getCookie(pan.key).orEmpty()
@@ -204,7 +204,7 @@ object NetworkModule {
         }
     }
 
-    // v0.12：风控事件 → AppLog `risk` 标签桥接（拦截器不直接依赖 AppLog，
+    // 风控事件 → AppLog `risk` 标签桥接（拦截器不直接依赖 AppLog，
     // 保持 JVM 单测可构造）
     @Provides
     @Singleton
@@ -225,7 +225,7 @@ object NetworkModule {
         OkHttpClient.Builder()
             .addInterceptor(PanCookieInterceptor(accounts, appLog))
             .addInterceptor(org.panboost.core.network.PersonaInterceptor())
-            // v0.12：API 节流（外层定节奏）→ 429 退避（内层重试，
+            // API 节流（外层定节奏）→ 429 退避（内层重试，
             // 重发的请求同样经过节流——退避风暴被双重抑制）
             .addInterceptor(org.panboost.core.network.ApiThrottleInterceptor(riskLog))
             .addInterceptor(org.panboost.core.network.RiskBackoffInterceptor(riskLog))
@@ -255,13 +255,13 @@ object NetworkModule {
     fun provideQuarkApi(retrofit: Retrofit): QuarkApi =
         retrofit.create(QuarkApi::class.java)
 
-    // v5.2.0：分享链接解析 API（同一 Retrofit/OkHttp/拦截器链）
+    // 分享链接解析 API（同一 Retrofit/OkHttp/拦截器链）
     @Provides
     @Singleton
     fun provideQuarkShareApi(retrofit: Retrofit): org.panboost.core.network.QuarkShareApi =
         retrofit.create(org.panboost.core.network.QuarkShareApi::class.java)
 
-    // v7.0.0：天翼 web API（独立 Retrofit——cloud.189.cn）
+    // 天翼 web API（独立 Retrofit——cloud.189.cn）
     @Provides
     @Singleton
     @javax.inject.Named("tianyi")
@@ -278,7 +278,7 @@ object NetworkModule {
     ): org.panboost.core.network.TianyiApi =
         retrofit.create(org.panboost.core.network.TianyiApi::class.java)
 
-    // v6.6.0：UC clouddrive API（独立 baseUrl 的 Retrofit——pc-api.uc.cn）
+    // UC clouddrive API（独立 baseUrl 的 Retrofit——pc-api.uc.cn）
     @Provides
     @Singleton
     @javax.inject.Named("uc")
@@ -295,7 +295,7 @@ object NetworkModule {
     ): org.panboost.core.network.UcApi =
         retrofit.create(org.panboost.core.network.UcApi::class.java)
 
-    // v5.0.0：123 云盘分享 API（独立 baseUrl 的第二 Retrofit）
+    // 123 云盘分享 API（独立 baseUrl 的第二 Retrofit）
     @Provides
     @Singleton
     @javax.inject.Named("pan123")
@@ -313,7 +313,7 @@ object NetworkModule {
         retrofit.create(org.panboost.core.network.Pan123ShareApi::class.java)
 
     /**
-     * v0.43：凭证校验专用 OkHttpClient——**不含 PanCookieInterceptor**。
+     * 凭证校验专用 OkHttpClient——**不含 PanCookieInterceptor**。
      * 校验时必须用请求显式带的候选凭证，绝不能被通用拦截器从账簿/WebView 罐
      * 注入的旧凭证覆盖（否则「校验的」和「要存的」不是同一份，等于没校验）。
      */
@@ -327,7 +327,7 @@ object NetworkModule {
             .followRedirects(true)
             .build()
 
-    /** v0.43：真实网络凭证校验器。 */
+    /** 真实网络凭证校验器。 */
     @Provides
     @Singleton
     fun provideCredentialVerifier(

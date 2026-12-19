@@ -1,7 +1,7 @@
 package org.panboost.core.domain
 
 /**
- * 响应守卫（v7.5.0：脏响应防护）。
+ * 响应守卫（脏响应防护）。
  *
  * 背景：多线程分块下载最容易出的两类事故都不是"下载慢"，而是
  * **把错误内容当数据写进文件**——
@@ -30,7 +30,7 @@ object DownloadGuard {
         BAD_RANGE,
 
         /**
-         * 416：请求区间超出服务端对象范围（v7.8.0）。
+         * 416：请求区间超出服务端对象范围（）。
          *
          * 与 [BAD_RANGE] 的区别很关键：BAD_RANGE 是"服务端回错了区间"
          * （数据不可信），416 是"服务端对象比我们要的短"（对象被替换，
@@ -168,7 +168,7 @@ object DownloadGuard {
 
             o.code == 200 -> Verdict.RANGE_IGNORED
 
-            // v0.13：421 Misdirected Request——夸克系 CDN 对 __puus
+            // 421 Misdirected Request——夸克系 CDN 对 __puus
             // 已轮换的旧直链的真实返回码，语义同「签名失效」，刷新
             // 直链即可（归入 EXPIRED 而非 CLIENT_ERROR：换链能救）
             o.code == 401 || o.code == 403 || o.code == 410 || o.code == 421 ->

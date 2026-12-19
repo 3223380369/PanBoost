@@ -147,7 +147,7 @@ internal fun HomeScreenContent(
                     vertical = Metrics.gapSmall,
                 ),
             ) {
-                // 网盘选择条（v0.23：FlowRow 自动换行，所有已登录网盘都能点到）
+                // 网盘选择条（FlowRow 自动换行，所有已登录网盘都能点到）
                 if (uiState.availablePans.isNotEmpty()) {
                     item {
                         PanChips(
@@ -158,7 +158,7 @@ internal fun HomeScreenContent(
                     }
                 }
 
-                // v0.34：面包屑只在进入子目录（层级>1）时显示——根目录顶栏已有
+                // 面包屑只在进入子目录（层级>1）时显示——根目录顶栏已有
                 // 「我的网盘」标题，重复一行造成上方留白。
                 if (uiState.path.size > 1) {
                     item {
@@ -181,7 +181,7 @@ internal fun HomeScreenContent(
                     }
                 }
 
-                // v0.34：没有任何已登录网盘时，直接给出登录入口，而不是空白页
+                // 没有任何已登录网盘时，直接给出登录入口，而不是空白页
                 if (uiState.availablePans.isEmpty()) {
                     item {
                         SoftCard {

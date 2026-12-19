@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * CookieKit 纯函数单测（v5.4.1：JVM 直跑——testImplementation
+ * CookieKit 纯函数单测（JVM 直跑——testImplementation
  * org.json:json 提供 Android 外的真实实现）。
  */
 class CookieKitTest {
@@ -36,12 +36,12 @@ class CookieKitTest {
 
     @Test
     fun mergeCookie_snapshotPriorityForPastedCookie() {
-        // v0.3：百度粘贴 Cookie 优先于 WebView 旧值——
+        // 百度粘贴 Cookie 优先于 WebView 旧值——
         // 合并时把快照放在 live 位置即可让快照覆盖同键。
         assertEquals("BDUSS=new; STOKEN=1", CookieKit.mergeCookie("BDUSS=new; STOKEN=1", "BDUSS=old"))
     }
 
-    // ---- pairs（v0.3：粘贴 Cookie 同步 WebView） ----
+    // ---- pairs（粘贴 Cookie 同步 WebView） ----
 
     @Test
     fun pairs_splitsAndTrims() {
@@ -65,7 +65,7 @@ class CookieKitTest {
         assertEquals(emptyList<String>(), CookieKit.pairs("   "))
     }
 
-    // ---- sanitize（v0.5：真机 -6 粘贴垃圾清洗） ----
+    // ---- sanitize（真机 -6 粘贴垃圾清洗） ----
 
     @Test
     fun sanitize_stripsCookiePrefix() {
@@ -114,7 +114,7 @@ class CookieKitTest {
         assertEquals("k=v=w; a=1", CookieKit.sanitize("k=v=w; a=1"))
     }
 
-    // ---- fingerprint（v0.5：日志键指纹，不落完整值） ----
+    // ---- fingerprint（日志键指纹，不落完整值） ----
 
     @Test
     fun fingerprint_listsKeysWithLengthAndEdgeChars() {
@@ -152,7 +152,7 @@ class CookieKitTest {
         assertEquals("k=v", CookieKit.setKv("", "k", "v"))
     }
 
-    // ---- extractDownloadUrl（三形态——v5.3.1 真机实锤） ----
+    // ---- extractDownloadUrl（三形态——真机实锤） ----
 
     @Test
     fun extract_objectArray_currentQuarkForm() {

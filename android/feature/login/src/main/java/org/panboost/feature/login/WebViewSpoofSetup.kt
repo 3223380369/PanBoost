@@ -7,18 +7,17 @@ import androidx.webkit.WebViewFeature
 import org.panboost.core.network.WebSpoofKit
 
 /**
- * WebView **settings 层**反指纹——v0.30 联网调研落地（参考 YunX 云析 XunleiWebCredential）。
+ * WebView **settings 层**反指纹——联网调研落地（参考 YunX 云析 XunleiWebCredential）。
  *
- * 背景：v0.28/v0.29 只在「主文档 OkHttp 重发」时改了 Client Hints，
- * 但登录页里的 **XHR / OAuth iframe**（迅雷 i.xunlei.com、阿里、天翼风控接口）
- * 由 WebView 原生栈发出，带的仍是真实的 Android WebView Client Hints
+ * 背景：登录页里的 **XHR / OAuth iframe**（迅雷 i.xunlei.com、阿里、天翼风控接口）
+ * 由 WebView 原生栈发出，带的是真实的 Android WebView Client Hints
  *（`"Android WebView"` 品牌 + `Sec-CH-UA-Mobile:?1` + platform=Android）。
- * 服务端只看到「UA 伪装成 Windows、Client Hints 却是 Android」的自相矛盾指纹，
+ * 服务端看到「UA 伪装成 Windows、Client Hints 却是 Android」的自相矛盾指纹，
  * 于是降级成「打开 APP / 下载客户端 / 非正确来源 / 滑块」。
  *
  * 这里的修复在 settings 层统一 UA metadata，影响 WebView 发出的**全部**请求
  *（含 XHR/iframe）与页面 JS 读到的 `navigator.userAgentData`；配合 allow-list
- * 抑制 `X-Requested-With`。与 [WebSpoofKit] 的主文档注入是同一套口径。
+ * 尽力抑制 `X-Requested-With`。UA 取值来自 [WebSpoofKit]、内核版本对齐真实值。
  *
  * 全部特性探测：设备/WebView 不支持时静默跳过，回退到仅 UA 判定，不影响登录。
  */
@@ -28,7 +27,7 @@ internal object WebViewSpoofSetup {
      * 把 WebView 的 UA / UA metadata / X-Requested-With allow-list 全部对齐到 [profile]。
      * 必须在 WebView 首次 loadUrl 之前调用。
      *
-     * v0.43（云析实证）：[engineChromeMajor] 是内核**真实** Chrome 大版本。
+     * （云析实证）：[engineChromeMajor] 是内核**真实** Chrome 大版本。
      * 模板 UA 里写死的版本（如 131）若与内核（如 155）不符，服务端一次能力探测就能看穿
      * 「UA 版本错位」这一伪装指纹并给风控降分。这里把 UA 与 client hints 一并改写成真实版本，
      * 两者始终一致——真实浏览器永远不会出现版本错位。
@@ -95,7 +94,7 @@ internal object WebViewSpoofSetup {
     /**
      * 新版 WebView 默认给所有请求加 `X-Requested-With: <包名>`，服务端据此判「App 内嵌 WebView」。
      * 公开 API 只能设 origin allow-list；设成空集即在支持的版本上尽力抑制。
-     * （YunX 实证：部分新内核上该头仍会发出，故此路为 best-effort，主文档重发仍会剥离。）
+     * （YunX 实证：部分新内核上该头仍会发出，故此路为 best-effort，不保证完全去掉。）
      */
     private fun suppressRequestedWith(settings: WebSettings) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) return

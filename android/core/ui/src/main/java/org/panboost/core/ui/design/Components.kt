@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * v0.22 表现力组件库（Material 3 Expressive）：
+ * 表现力组件库（Material 3 Expressive）：
  * - 卡片：色调分层 surfaceContainerLow + 28dp 大圆角 + 按压回弹（scale 0.98）
  * - 按钮：ButtonDefaults.shapes() 按压形变（圆角→方角），Expressive 专属动效
  * - 进度：波浪进度条（LinearWavyProgressIndicator）与形状加载器（LoadingIndicator）
@@ -103,7 +103,7 @@ fun SoftCard(
 }
 
 /**
- * Hero 卡片（v0.26：用户要求 UI 不要渐变——改为品牌主色纯色底）。
+ * Hero 卡片（用户要求 UI 不要渐变——改为品牌主色纯色底）。
  * 保留原参数名以兼容调用点；gradient 只取第一个颜色作为纯色。
  */
 @Composable
@@ -404,7 +404,7 @@ fun ExpressiveSpinner(
 }
 
 /**
- * 页面底色（v0.26：用户要求 UI 背景不要渐变——改为纯色背景）。
+ * 页面底色（用户要求 UI 背景不要渐变——改为纯色背景）。
  * 保留组件名与签名不变，调用方无需改动。
  */
 @Composable

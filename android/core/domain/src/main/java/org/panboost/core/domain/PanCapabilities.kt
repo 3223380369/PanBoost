@@ -1,7 +1,7 @@
 package org.panboost.core.domain
 
 /**
- * 网盘能力表（v0.3：唯一事实来源）。
+ * 网盘能力表（唯一事实来源）。
  *
  * 此前"已接浏览 API 的网盘"集合在 HomeViewModel / HomeScreen
  * 三处硬编码，新增网盘漏改一处就出现"界面显示占位、ViewModel
@@ -13,7 +13,7 @@ object PanCapabilities {
     /** 已接入原生浏览 + 下载的网盘 key（与 DriveRepositoryProvider 对齐）。 */
     val BROWSE: Set<String> = setOf(
         "quark", "uc", "tianyi", "lanzou", "baidu",
-        // v0.4：Token/Cookie 会话三家
+        // Token/Cookie 会话三家
         "alipan", "xunlei", "pan123",
     )
 

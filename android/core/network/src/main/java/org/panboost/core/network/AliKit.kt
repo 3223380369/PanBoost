@@ -5,8 +5,8 @@ import org.json.JSONObject
 import org.panboost.core.domain.DriveFile
 
 /**
- * 阿里云盘纯函数集（v0.4）：/adrive/v3/file/list 响应解析。
- * 规格经 messense/aliyundrive-webdav v1.11 实证。
+ * 阿里云盘纯函数集（）：/adrive/v3/file/list 响应解析。
+ * 规格经 messense/aliyundrive-webdav 实证。
  */
 object AliKit {
 

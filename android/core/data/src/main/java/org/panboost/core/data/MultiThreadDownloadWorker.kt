@@ -46,25 +46,25 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * 多线程分块下载 Worker（v7.5.0：引擎健壮性版本）。
+ * 多线程分块下载 Worker（引擎健壮性版本）。
  *
  * 引擎规格（对齐 panboost.py MultiThreadDownloader 并逐项补强）：
  * - **线程 512 默认 / 1024 上限**（BLOCKS_PER_WORKER=8：任务分成
- *   threads×8 块，块大小 clamp [4MB, 64MB]——v0.14 块下限从 512KB
+ *   threads×8 块，块大小 clamp [4MB, 64MB]——块下限从 512KB
  *   提到 4MB，请求数降 8 倍，单连接有足够时间吃满稳态吞吐）
  * - **auto 线程**：三档分档 + >64MB 阶梯探针（1/8/64/512 找吞吐拐点）
- * - **断点续传**：块粒度 part 文件 + **块内续传**（v7.5.0：重试
+ * - **断点续传**：块粒度 part 文件 + **块内续传**（重试
  *   从块内已下字节继续，不再整块重拉）
- * - **脏响应防护**（v7.5.0）：DownloadGuard 判定 206/Content-Range/
+ * - **脏响应防护**（）：DownloadGuard 判定 206/Content-Range/
  *   挑战页——宁可不写，也绝不把 HTML 挑战页或错位区间写进文件
- * - **直链过期自动刷新**（v7.5.0）：403/410 时回原网盘重新解析直链
+ * - **直链过期自动刷新**（）：403/410 时回原网盘重新解析直链
  *   并原地续传（夸克直链带 e= 过期参数，大文件必踩）
- * - **百度官方链 UA**（v0.13）：下载块 UA="pan.baidu.com" 无 Referer
+ * - **百度官方链 UA**（）：下载块 UA="pan.baidu.com" 无 Referer
  *   （OpenList linkOfficial 规格——dlink 按此 UA 放行正常速度通道，
  *   浏览器 UA 被按"网页预览"降速）
- * - **421 判直链过期**（v0.13）：夸克系 CDN 对 __puus 已轮换的
+ * - **421 判直链过期**（）：夸克系 CDN 对 __puus 已轮换的
  *   旧直链返回 421，自动刷新直链原地续传
- * - **全局错误预算 + 僵尸连接看门狗**（v7.5.0）：连续失败进入全局
+ * - **全局错误预算 + 僵尸连接看门狗**（）：连续失败进入全局
  *   冷却；45s 无字节进展判定连接已死，击杀后块内续接
  * - 前台服务 dataSync（Android 14+ 长时下载规范）
  */
@@ -84,7 +84,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         createForegroundInfo(0, 0)
 
     /**
-     * v7.8.0：稳定任务 id。
+     * 稳定任务 id。
      *
      * 分片目录名 + 续传凭据都用它，**不能用 WorkManager 的 work id**：
      * 用户点"重试"会新建一个 OneTimeWorkRequest（新 work id），
@@ -93,14 +93,14 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
      */
     private var taskId: String = ""
 
-    /** v8.2.0：整夹下载相对路径（含子目录），单文件为空。落盘时据此建子目录。 */
+    /** 整夹下载相对路径（含子目录），单文件为空。落盘时据此建子目录。 */
     private var relativePath: String = ""
 
-    /** v8.3.0：分片内容自校验——下载时记摘要、装配时比对（反磁盘损坏/块错位）。 */
+    /** 分片内容自校验——下载时记摘要、装配时比对（反磁盘损坏/块错位）。 */
     private val partDigests = PartDigests()
 
     /**
-     * v7.8.0：Range 降级闸门。
+     * Range 降级闸门。
      *
      * 探测阶段说支持 Range，不代表下载阶段一直支持——CDN 在并发
      * 上来之后把 Range 请求降级成 200 全量是真实行为（YunX 实测：
@@ -113,7 +113,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
     private val rangeIgnoredHits = java.util.concurrent.atomic.AtomicInteger(0)
 
     /**
-     * 任务级进度闸门（v0.14）。
+     * 任务级进度闸门（）。
      *
      * 进度 IPC 上报与日志写必须是**任务级**节流：旧实现节流变量是
      * worker 局部量，512 个 worker 各自每 400ms 上报一次 = 每秒
@@ -148,11 +148,11 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         }
     }
 
-    /** 失败结果带 fileName（v5.3.2：历史记录不再回退 panboost.bin）。 */
+    /** 失败结果带 fileName（历史记录不再回退 panboost.bin）。 */
     private fun fail(fileName: String): Result = Result.failure(
         androidx.work.workDataOf(
             MockDownloadWorker.KEY_FILE_NAME to fileName,
-            // v7.8.0：任务 id 必须随失败结果带出——toTask() 靠它把
+            // 任务 id 必须随失败结果带出——toTask() 靠它把
             // "重试"接回同一批分片（缺了它就是"重试 = 从 0 重下"）
             KEY_TASK_ID to taskId,
         )
@@ -160,14 +160,14 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val url = inputData.getString(KEY_URL) ?: return Result.failure()
-        // v7.8.0：任务 id 由 DownloadRepositoryImpl 显式传入；
+        // 任务 id 由 DownloadRepositoryImpl 显式传入；
         // 缺省回退 work id（老版本排队的任务仍能跑，只是不能跨重试续传）
         taskId = inputData.getString(KEY_TASK_ID)?.takeIf { it.isNotBlank() }
             ?: id.toString()
-        // v8.2.0：整夹下载相对路径（文件路径含子目录，单文件为空）
+        // 整夹下载相对路径（文件路径含子目录，单文件为空）
         relativePath = inputData.getString(KEY_RELATIVE_PATH).orEmpty()
         pruneStalePartDirs(taskId)
-        // v6.3.0：多直链并发（aria2 multi-URI 同款）——夸克 download API
+        // 多直链并发（aria2 multi-URI 同款）——夸克 download API
         // 每次调用返回不同 CDN 节点直链，单链独立限速；N 条直链块轮询
         // 分布，总吞吐 = N × 单链速度
         val extraUrls = inputData.getStringArray(KEY_URLS).orEmpty()
@@ -180,16 +180,16 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         val mime = inputData.getString(MockDownloadWorker.KEY_MIME)
             ?: "application/octet-stream"
         val threadsChoice = inputData.getInt(KEY_THREADS, DEFAULT_THREADS)
-        // v6.2.0：网盘无关的下载上下文（根治三处写死夸克）——
+        // 网盘无关的下载上下文（根治三处写死夸克）——
         // panKey 经 DownloadTask 传入；URL 兜底反查（直链/历史重跑）
         val pan = panFor(inputData.getString(KEY_PAN), url)
-        // v7.5.0：fid 用于直链过期后回原网盘重解析（无 fid 则只能退避重试）
+        // fid 用于直链过期后回原网盘重解析（无 fid 则只能退避重试）
         val fid = inputData.getString(KEY_FID).orEmpty()
-        // v0.11：Referer/UA 与直链解析阶段必须自洽（OpenList 各驱动
+        // Referer/UA 与直链解析阶段必须自洽（OpenList 各驱动
         // Link 头规格实证）：
         // - 夸克/UC：UA=官方客户端 UA，Referer=网盘主页
         // - 蓝奏：OpenList Link 只带解析时同一 UA、不带 Referer
-        // - 百度：v0.13 对齐 OpenList baidu_netdisk linkOfficial 规格
+        // - 百度：对齐 OpenList baidu_netdisk linkOfficial 规格
         //   ——UA="pan.baidu.com" 且无 Referer。这是百度的**官方客户端
         //   语义**：dlink 只认这个 UA 走正常速度通道；浏览器 UA + 浏览器
         //   Referer 会被按"网页预览"降速（单流几十 KB/s 的根因）。
@@ -201,12 +201,12 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             else -> pan.homeUrl
         }
         // Cookie：该网盘全部域 + 登录页 host 的 WebView 实时罐合并
-        // v7.6.0：不再是一次性快照——见 LiveCookieProvider 文档
+        // 不再是一次性快照——见 LiveCookieProvider 文档
         val cookieOf: () -> String = { cookieProvider.cookieFor(pan) }
         val dlCookie = cookieOf()
         // UA：夸克/UC 系（clouddrive API 家族）用官方客户端 UA，
         // 其余网盘用移动端 UA
-        // v7.6.0：从桌面 Chrome UA 改移动端——UA 必须与 TLS 指纹自洽，
+        // 从桌面 Chrome UA 改移动端——UA 必须与 TLS 指纹自洽，
         // 旧组合（桌面 UA + sec-ch-ua-platform:"Windows" + OkHttp 的
         // BoringSSL 指纹 + 移动网络出口）本身就是一个矛盾特征
         val dlUa = when (pan?.key) {
@@ -214,7 +214,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             "uc" -> org.panboost.core.network.UcApi.CLIENT_UA
             // 蓝奏：直链请求复用解析页同一 UA（OpenList Link 规格）
             "lanzou" -> org.panboost.core.network.LanzouDriveRepository.UA
-            // 百度：v0.13 官方客户端 UA（OpenList linkOfficial 规格）
+            // 百度：官方客户端 UA（OpenList linkOfficial 规格）
             // ——dlink 按此 UA 放行正常速度，浏览器 UA 被降速
             "baidu" -> BAIDU_DL_UA
             else -> MOBILE_UA
@@ -227,7 +227,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
 
         setForeground(createForegroundInfo(0, 0))
         appLog.info("download", "开始：${fileName.take(40)}（${threadsChoice} 线程）")
-        // v5.3.2：进度首报带 fileName（历史/下载屏实时拿名，不再默认名）
+        // 进度首报带 fileName（历史/下载屏实时拿名，不再默认名）
         setProgress(
             androidx.work.workDataOf(
                 MockDownloadWorker.KEY_FILE_NAME to fileName,
@@ -242,8 +242,8 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             invalidateCookie = { cookieProvider.invalidate() },
         )
 
-        // v5.1.0：1024 并发前置（Dispatcher/连接池）
-        // v7.6.0：**强制 HTTP/1.1** —— 本版最大的提速项。
+        // 1024 并发前置（Dispatcher/连接池）
+        // **强制 HTTP/1.1** —— 本版最大的提速项。
         // 沙箱实测（8 并发 × 4MB Range，Hetzner 源，两轮独立复现）：
         //   HTTP/1.1 多连接   10.79 / 8.71 MB/s
         //   HTTP/2 单连接复用  5.28 / 5.24 MB/s
@@ -253,12 +253,12 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         // 只实现 HTTP/1.1 的原因。
         val client = OkHttpClient.Builder()
             .connectTimeout(20, TimeUnit.SECONDS)
-            // v7.5.0：45s 读超时即僵尸连接看门狗——10MB 块 @ 200KB/s
+            // 45s 读超时即僵尸连接看门狗——10MB 块 @ 200KB/s
             // 全程有字节流动，45s 静默必是死连接（旧 120s 让整任务
             // 卡住两分钟才恢复）
             .readTimeout(READ_TIMEOUT_S, TimeUnit.SECONDS)
             .protocols(listOf(okhttp3.Protocol.HTTP_1_1))
-            // v7.6.0：256KB 接收缓冲 + TCP_NODELAY（见 TunedSocketFactory）
+            // 256KB 接收缓冲 + TCP_NODELAY（见 TunedSocketFactory）
             .socketFactory(TunedSocketFactory())
             .dispatcher(okhttp3.Dispatcher().apply {
                 maxRequests = MAX_THREADS
@@ -267,7 +267,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             .connectionPool(okhttp3.ConnectionPool(MAX_THREADS, 30, TimeUnit.SECONDS))
             .build()
 
-        // v5.3.2：探测（HEAD 被拒 → GET Range 探测 → 全失败降级单流）
+        // 探测（HEAD 被拒 → GET Range 探测 → 全失败降级单流）
         val probe = probeRange(client, linkPool.snapshot()[0], referer, dlCookie, dlUa)
         if (probe == null) {
             appLog.warn(
@@ -287,7 +287,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         }
         val total = probe.total
 
-        // ---- auto 线程（v7.4.0：三档分档 + 阶梯探针） ----
+        // ---- auto 线程（三档分档 + 阶梯探针） ----
         // ≤4MB→8（小文件开多了浪费）；≤64MB→32（经验中档）；
         // >64MB→阶梯探针（1/8/64/512 找吞吐拐点，在线自适应）
         val requestedThreads = if (threadsChoice == AUTO_THREADS) {
@@ -295,7 +295,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 total <= AUTO_SMALL_FILE_BYTES -> AUTO_TINY_THREADS
                 total <= AUTO_TUNE_MIN_BYTES -> AUTO_MID_THREADS
                 else -> {
-                    // v7.5.0：探针必须带 Cookie——旧实现漏传，需登录的
+                    // 探针必须带 Cookie——旧实现漏传，需登录的
                     // 直链探针全 0 字节 → auto 永远退回默认档
                     val tuned = autoTune(client, linkPool.snapshot()[0], referer, dlCookie, dlUa, total)
                     appLog.info("download", "auto 实测选定线程数: $tuned")
@@ -306,13 +306,13 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             threadsChoice.coerceIn(1, MAX_THREADS)
         }
 
-        // v0.16：并发上限 = 用户选择/auto 探针值。不再硬夹——
+        // 并发上限 = 用户选择/auto 探针值。不再硬夹——
         // PanBudget 静态表降级为"起步参考"（见下），真正的天花板由爬山算法
         // 用实测吞吐现场探测，因此同一个网盘不同网络环境能跑出不同最优值。
         val ceilingThreads = requestedThreads.coerceIn(1, MAX_THREADS)
 
-        // ---- 块模型（v0.17：照云析 chunkCountFor——256KB 下限 + 任务池盈余） ----
-        // v0.16 用 4MB 下限把 534MB 只切成 513 块、每块 1MB：单连接 7KB/s
+        // ---- 块模型（照云析 chunkCountFor——256KB 下限 + 任务池盈余） ----
+        // 用 4MB 下限把 534MB 只切成 513 块、每块 1MB：单连接 7KB/s
         // 时一块要跑 150 秒，抢占看门狗在长连接上反复掐断 → 净速归零。
         // 云析实证：块下限 256KB（MIN_CHUNK_BYTES），且块数 = threads×8
         // 的"任务池盈余"——单块 256KB 在 40KB/s 下约 6 秒完成，慢块由其他
@@ -327,9 +327,9 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         }
         // want = max(分档基数, 线程数×盈余)，再被"总大小/256KB"与 4096 封顶
         //
-        // v0.18：块数上限 512 → 4096。这不是随便放宽的——**块数必须 ≥ 并发
+        // 块数上限 512 → 4096。这不是随便放宽的——**块数必须 ≥ 并发
         // 上限**，否则 `workers = min(并发, 块数)` 会把高并发卡死在块数上
-        // （选 1024 实际只开 512，与 v0.15 修过、v0.14 又引入的是同一个
+        // （选 1024 实际只开 512，与 修过、又引入的是同一个
         // 病）。云析的"任务池盈余"是 threads×8，512 线程需要 4096 块才
         // 铺得开。块变小（256KB）单块完成更快，慢片由盈余覆盖。
         val wanted = maxOf(bySizeNblocks, ceilingThreads * BLOCKS_PER_WORKER)
@@ -360,7 +360,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 "并发 $workers（用户选择 $workers / 块 $nblocks 个，独占线程池 $workers 线程）" +
                 "——固定 worker 数 + 任务池盈余 + 慢连接换线",
         )
-        // v7.8.0：分片目录按**稳定任务 id** 命名（旧实现用 work id，
+        // 分片目录按**稳定任务 id** 命名（旧实现用 work id，
         // 重试即新 id → 新目录 → 上次进度全废）
         val dir = File(appContext.cacheDir, "parts_$taskId")
         // 内容身份：网盘 + fid + 文件名 + 总大小。刻意不含直链 URL
@@ -420,12 +420,12 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         val transferRate = TransferRateMeter()
         val textTarget = expectsText(mime)
 
-        // v7.7.0：在飞分片登记表——慢连接抢占的判定依据
+        // 在飞分片登记表——慢连接抢占的判定依据
         val inflight = java.util.concurrent.ConcurrentHashMap<String, BlockSlot>()
 
         try {
             coroutineScope {
-                // v7.7.0：慢连接看门狗。每 5s 采样各片瞬时速度，
+                // 慢连接看门狗。每 5s 采样各片瞬时速度，
                 // 把「远低于同伴」的那几路掐断换连接。
                 // 与既有 StallGuard 的分工：StallGuard 只救**完全卡死**
                 // （45s 零字节），救不了**持续低速**——5KB/s 的连接每秒
@@ -464,7 +464,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 // DownloadManager 只使用当前直链/账号源，不做动态节点发现；
                 // 本项目的节点扩容来自旧假设，真机日志显示 8→16 节点后
                 // 吞吐未提升，反而增加取链风控与黑名单问题，故移除。
-                // v0.21：**下载 worker 必须跑在独占线程池上**，不能复用
+                // **下载 worker 必须跑在独占线程池上**，不能复用
                 // Dispatchers.IO。该调度器的并行度上限是 max(64, 核数)
                 // （本机实测：512 个阻塞协程只有 64 个真正并行）——512 个
                 // worker 里同时真正在下载的只有 64 条连接，其余 448 个协程
@@ -482,7 +482,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 try {
                     (0 until workers).map { rank ->
                         async(workerDispatcher) {
-                            // v7.7.0：错峰建连。512 路同时握手 = 瞬间 512 次
+                            // 错峰建连。512 路同时握手 = 瞬间 512 次
                             // TCP+TLS，路由器/网卡在这里排队，体感是"一开始卡住、
                             // 速度曲线一蹦一蹦"；同时也是一个很好认的自动化特征。
                             if (rank > 0) delay(minOf(rank, STAGGER_CAP) * STAGGER_MS)
@@ -510,7 +510,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 "全块完成：$nblocks 块 / ${climber.describe()}",
             )
 
-            // ---- v7.9.0：顺序落盘装配（免合并 + 提交偏移崩溃恢复） ----
+            // ---- 顺序落盘装配（免合并 + 提交偏移崩溃恢复） ----
             // 校验所有分片完整才进入装配阶段（缺块在下载阶段就该发现）
             val missing = (0 until nblocks).count { i ->
                 File(dir, "part$i").length() != blockSizeOf(i, block, total)
@@ -534,12 +534,12 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 "download",
                 "完成：$fileName（${fmt(speedTracker.rate())}/s，${climber.limit} 并发 / 上限 $ceilingThreads）",
             )
-            // v7.6.0：记住该网盘"已验证安全"的并发上界——下次任务
+            // 记住该网盘"已验证安全"的并发上界——下次任务
             // 直接从这儿起步，不必重新撞一遍 CDN 的并发墙
             concurrencyMemory.record(
                 pan?.key.orEmpty(), climber.limit, climber.throttledCount > 0,
             )
-            // v7.3.0：完成通知（点击跳 App）
+            // 完成通知（点击跳 App）
             notifyDone(fileName, total)
             return Result.success(
                 androidx.work.workDataOf(
@@ -549,7 +549,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 )
             )
         } catch (e: RangeUnsupportedException) {
-            // v7.8.0：服务端在下载途中把 Range 降级成 200 全量。
+            // 服务端在下载途中把 Range 降级成 200 全量。
             //
             // 探测阶段过了不代表下载阶段一直支持——CDN 在并发上来后
             // 降级 Range 是真实行为（YunX 实测迅雷类 CDN 超 8 并发即
@@ -566,13 +566,13 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             )
         } catch (e: Exception) {
             if (isStopped) dir.deleteRecursively()
-            // v7.6.0：只有"撞过限流"的失败才下调记忆值——磁盘满/取消
+            // 只有"撞过限流"的失败才下调记忆值——磁盘满/取消
             // 这类失败与并发无关，不能污染学习结果
             if (climber.throttledCount > 0) {
                 concurrencyMemory.record(pan?.key.orEmpty(), climber.limit, throttled = true)
             }
             appLog.error("download", "失败：$fileName——${e.message?.take(80)}")
-            // v8.3.0：任务级自动重试（对齐 aria2/N_m3u8DL-RE/ABDM/云析——
+            // 任务级自动重试（对齐 aria2/N_m3u8DL-RE/ABDM/云析——
             // 主流下载器都有，本项目此前只有块级重试、块耗尽即整任务失败）。
             // 分片留在 dir 里不删，重跑时块内续传接着来；用户取消(isStopped)
             // 不重试，避免"取消后又自己跑起来"。次数由 WorkManager 的
@@ -591,7 +591,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
     }
 
     /**
-     * v7.8.0：清理长期没动过的分片目录。
+     * 清理长期没动过的分片目录。
      *
      * 分片现在能跨重试续传（这是好事），代价是"失败后再也没人点的
      * 任务"会在 cacheDir 里留下几十上百 MB 的 part。Android 的
@@ -621,13 +621,13 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
     }
 
     /**
-     * v7.9.0：顺序落盘装配。
+     * 顺序落盘装配。
      *
      * 优先用可 seek 的 MediaStore fd 把每个 part 按 offset 直接写进最终文件，
      * 每块 fsync 成功后才持久化提交偏移——崩溃后重跑只认 committed 前缀，
      * 跳过已提交块，不必整份重下。边写边删 part，峰值磁盘约 1×。
      *
-     * 个别 ROM 拒绝 "rw" fd 时（openSeekable 返回 null），回退到 v7.7.0 的
+     * 个别 ROM 拒绝 "rw" fd 时（openSeekable 返回 null），回退到 的
      * 流式合并——功能不退化，只是失去崩溃恢复粒度。
      */
     private fun assembleSequential(
@@ -645,7 +645,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         val seekable = writer.openSeekable(fileName, mime, state.uri, subDir)
 
         if (seekable == null) {
-            // ---- 回退：v7.7.0 流式合并（兼容拒绝 rw 的平台） ----
+            // ---- 回退：流式合并（兼容拒绝 rw 的平台） ----
             appLog.info("download", "顺序落盘不可用，回退流式合并：$fileName")
             val output = writer.create(fileName, mime, subDir)
             try {
@@ -653,7 +653,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 val buf = ByteArray(COPY_BUF)
                 for (i in 0 until nblocks) {
                     val part = File(dir, "part$i")
-                    // v8.3.0：流式合并也做分片内容校验（与顺序落盘路径一致）
+                    // 流式合并也做分片内容校验（与顺序落盘路径一致）
                     val verifyDigest = if (partDigests.has(i)) partDigests.newAccumulator() else null
                     part.inputStream().use { input ->
                         while (true) {
@@ -699,7 +699,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                     throw IOException("装配块#$i 缺失/长度异常：${part.length()} / $expected")
                 }
                 var written = 0L
-                // v8.3.0：装配时重算该片摘要，与下载时记录的比对——
+                // 装配时重算该片摘要，与下载时记录的比对——
                 // 检出磁盘写入损坏/块错位（内容级，长度校验查不出来）。
                 val verifyDigest = if (partDigests.has(i)) partDigests.newAccumulator() else null
                 RandomAccessFile(part, "r").use { src ->
@@ -765,10 +765,10 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         gate: ProgressGate? = null,
     ) {
         while (!isStopped) {
-            // v7.8.0：一旦确认服务端忽略 Range，全部 worker 立即收工，
+            // 一旦确认服务端忽略 Range，全部 worker 立即收工，
             // 由 doWork 改走单流——继续派块只会再撞出一堆 200
             if (rangeUnsupported.get()) return
-            // v7.6.0：AIMD 门控——worker 序号 < 当前配额才干活；
+            // AIMD 门控——worker 序号 < 当前配额才干活；
             // 排队期间顺带推进慢启动时钟（时间驱动，不再依赖块完成）。
             // 排队是正常状态，不逐 worker 写日志；旧实现一次调档可刷数百条
             // INFO，日志 I/O 会反过来抢占下载线程和磁盘。
@@ -779,8 +779,8 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             if (isStopped) return
             val i = cursor.getAndIncrement()
             if (i >= nblocks) return
-            // v6.3.0：块轮询分布到多条直链；v6.4.0：慢链黑名单顺延
-            // v7.6.0：黑名单按 LinkPool 的 epoch 分区——直链刷新后
+            // 块轮询分布到多条直链；慢链黑名单顺延
+            // 黑名单按 LinkPool 的 epoch 分区——直链刷新后
             // 旧索引含义已变，必须整批作废（否则新链被旧记录误杀）
             val urls = linkPool.snapshot()
             val epoch = linkPool.epoch()
@@ -794,7 +794,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             val start = i.toLong() * block
             val endExclusive = minOf(start + block, total)
             val partFile = File(dir, "part$i")
-            // v7.5.0：块内续传——part 已有一部分则从断点继续；
+            // 块内续传——part 已有一部分则从断点继续；
             // 历史遗留的超长 part（旧版本写坏）直接丢弃
             if (partFile.length() > endExclusive - start) {
                 partFile.delete()
@@ -803,7 +803,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 doneBytes.addAndGet(endExclusive - start)
                 continue
             }
-            // v8.3.0：为该块准备内容摘要——把断点续传已有的前缀喂进去，
+            // 为该块准备内容摘要——把断点续传已有的前缀喂进去，
             // 之后 fetchBlock 边写边更新，块成功后 finish。装配时重算比对，
             // 检出磁盘损坏/块错位。前缀读取失败只跳过该片校验，不弄挂下载。
             val blockIndex = i
@@ -818,12 +818,12 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 }
             }
             val t0 = System.currentTimeMillis()
-            // v7.7.0：登记在飞分片（看门狗据此判定慢连接）
+            // 登记在飞分片（看门狗据此判定慢连接）
             val slot = BlockSlot(i.toString(), endExclusive - start)
             slot.received.set(partFile.length())
             inflight[slot.key] = slot
             try {
-                // v7.7.0：抢占是「换连接」不是「换块」——必须在**同一块**上重试。
+                // 抢占是「换连接」不是「换块」——必须在**同一块**上重试。
                 // 若在此处 continue，cursor 已越过该块，缺块要到合并阶段才暴露。
                 var handovers = 0
                 while (true) {
@@ -862,9 +862,9 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             budget.onSuccess()
             doneBytes.addAndGet(partFile.length())
             // 速度已在读取循环按实际字节累计，此处不能再加整块长度。
-            // v0.16：并发增长改由看门狗的吞吐反馈（AdaptiveClimber.onSample）驱动
-            // v5.5.0：进度节流（setProgress 是 WorkManager IPC）
-            // v0.14：节流必须**任务级全局**——旧实现 lastReport/lastLog
+            // 并发增长改由看门狗的吞吐反馈（AdaptiveClimber.onSample）驱动
+            // 进度节流（setProgress 是 WorkManager IPC）
+            // 节流必须**任务级全局**——旧实现 lastReport/lastLog
             // 是 worker 局部变量，512 个 worker 各自节流 = 每秒上千次
             // IPC 上报 + 日志写（日志里一秒 200 条重复「进度 54%」的
             // 根因），IPC 挤占 CPU/IO 本身就在拖慢下载
@@ -872,7 +872,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             if (gate?.mayReport(now) != false) {
                 reportProgress(doneBytes.get(), total, speedTracker.rate())
             }
-            // v6.2.1：周期进度日志（速度/百分比/并发）——同上一把全局闸
+            // 周期进度日志（速度/百分比/并发）——同上一把全局闸
             if (gate?.mayLog(now) != false) {
                 val done = doneBytes.get()
                 val pct = if (total > 0) done * 100 / total else 0
@@ -888,7 +888,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
     }
 
     /**
-     * 单块 Range 请求（v7.5.0：守卫 + 块内续传 + 直链刷新）。
+     * 单块 Range 请求（守卫 + 块内续传 + 直链刷新）。
      *
      * 流程：取当前直链 → 从块内已下位置发 Range → 守卫判定 →
      * - OK：追加写入，校验块长
@@ -910,11 +910,11 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         climber: AdaptiveClimber? = null,
         budget: ErrorBudget,
         expectsText: Boolean,
-        /** v7.7.0：在飞分片登记项（看门狗采样 + 主动掐断用）；null = 不参与抢占。 */
+        /** 在飞分片登记项（看门狗采样 + 主动掐断用）；null = 不参与抢占。 */
         slot: BlockSlot? = null,
-        /** v8.3.0：分片内容自校验累加器；null = 不校验。 */
+        /** 分片内容自校验累加器；null = 不校验。 */
         digests: PartDigests? = null,
-        /** v8.3.0：当前块序号（摘要索引）。 */
+        /** 当前块序号（摘要索引）。 */
         blockIndex: Int = -1,
         /** 实际网络读取累计，供看门狗计算单调吞吐。 */
         transferRate: TransferRateMeter,
@@ -941,7 +941,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             val have = partFile.length().coerceIn(0L, wantLen)
             if (have >= wantLen) return
             val from = start + have
-            // v7.6.0：Cookie 每次现取——直链签名与 __puus 绑定，刷新
+            // Cookie 每次现取——直链签名与 __puus 绑定，刷新
             // 直链后必须配刷新后的 Cookie，否则新链立即再 403
             val cookieNow = cookieOf()
             val request = Request.Builder()
@@ -954,10 +954,10 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
 
             var verdict: DownloadGuard.Verdict = DownloadGuard.Verdict.SERVER_ERROR
             var written = 0L
-            // v8.3.0：服务端 Retry-After 头（限流时尊重它，见 RetryAfter）
+            // 服务端 Retry-After 头（限流时尊重它，见 RetryAfter）
             var retryAfterHeader: String? = null
             try {
-                // v7.7.0：登记 Call——抢占必须**主动 cancel**。
+                // 登记 Call——抢占必须**主动 cancel**。
                 // 只置标志位对"连接被 CDN 挂住、read 阻塞"的场景无效：
                 // 读循环根本没机会跑到检查那一行。
                 val call = client.newCall(request)
@@ -1000,7 +1000,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                         val out = FileOutputStream(partFile, have > 0)
                         out.use { o ->
                             var totalWritten = 0L
-                            // v8.3.0：硬截断——本轮最多只写"该块剩余额度"，服务端多吐的
+                            // 硬截断——本轮最多只写"该块剩余额度"，服务端多吐的
                             // 字节直接丢弃（借鉴云析），杜绝 part 超长污染块边界。
                             val remaining = wantLen - have
                             peeked?.let {
@@ -1029,7 +1029,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                                 // 按每次实际读取累计，完成块从在飞表移除也不会丢统计。
                                 transferRate.addBytes(take.toLong())
                                 speedTracker.add(take.toLong())
-                                // v7.7.0：给看门狗喂采样，并检查抢占标志。
+                                // 给看门狗喂采样，并检查抢占标志。
                                 // 已写字节全部保留，下一轮从 partFile.length() 续传。
                                 slot?.received?.addAndGet(take.toLong())
                                 if (slot?.preempt?.get() == true) throw PreemptedException()
@@ -1044,14 +1044,14 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                         if (partFile.length() != wantLen) {
                             throw IOException("块长度异常：${partFile.length()} / $wantLen")
                         }
-                        // v8.3.0：块内容完整，结算摘要供装配阶段比对
+                        // 块内容完整，结算摘要供装配阶段比对
                         digests?.finish(blockIndex)
                         return
                     }
                 }
             } catch (e: Exception) {
                 if (isStopped) throw e
-                // v7.7.0：抢占会 cancel 掉 Call，阻塞中的 read 立刻抛 IOException。
+                // 抢占会 cancel 掉 Call，阻塞中的 read 立刻抛 IOException。
                 // 这**不是失败**——按"换连接"上报，由调用方零退避续传。
                 if (e is PreemptedException || slot?.preempt?.get() == true) {
                     throw PreemptedException()
@@ -1109,7 +1109,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                     climber?.onThrottled(System.currentTimeMillis())
                     attempt++
                     val local = BACKOFF_MS[minOf(attempt - 1, BACKOFF_MS.size - 1)]
-                    // v8.3.0：尊重服务端 Retry-After（反风控）——服务端明确
+                    // 尊重服务端 Retry-After（反风控）——服务端明确
                     // 要求的等待是下限，本地指数退避保底，取较大者。
                     val wait = RetryAfter.resolve(retryAfterHeader, local)
                     appLog.warn(
@@ -1122,7 +1122,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 }
 
                 DownloadGuard.Verdict.RANGE_IGNORED -> {
-                    // v7.8.0：**不再逐块死磕**。200 全量意味着服务端
+                    // **不再逐块死磕**。200 全量意味着服务端
                     // 根本没按区间返回，这个块永远拿不到——重试 4 次
                     // 只是让整任务晚 4 轮才失败。累计 2 块命中即判定
                     // 「该直链不支持分块」，置闸门让所有 worker 退出，
@@ -1155,7 +1155,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 }
 
                 DownloadGuard.Verdict.RANGE_UNSATISFIABLE -> {
-                    // v7.8.0：416 = 我们请求的区间超出服务端对象的范围。
+                    // 416 = 我们请求的区间超出服务端对象的范围。
                     // 这不是"脏数据"，而是**服务端文件比预期短**（对象被
                     // 替换 / total 来自过期元数据）。先回网盘重解析一次
                     // 拿真实长度，仍 416 就明确报长度不符，而不是含糊的
@@ -1196,7 +1196,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 MockDownloadWorker.KEY_BYTES to done,
                 MockDownloadWorker.KEY_TOTAL to total,
                 KEY_SPEED to speed,
-                // v7.8.0：进度里也带任务 id——toTask() 靠它还原
+                // 进度里也带任务 id——toTask() 靠它还原
                 // 原始任务身份（否则重试拿到的 id 是 work id）
                 KEY_TASK_ID to taskId,
             )
@@ -1204,12 +1204,12 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
     }
 
     /**
-     * auto 线程探针（v7.4.0：阶梯探测找吞吐拐点）。
+     * auto 线程探针（阶梯探测找吞吐拐点）。
      *
-     * v3.2.8 旧探针 ratio=v16/v1 恒 ≤16（物理上限），coerceIn(16,512)
-     * 永远命中下限——探针形同虚设。v7.4.0 改阶梯：测 1/8/64/512
+     * 旧探针 ratio=v16/v1 恒 ≤16（物理上限），coerceIn(16,512)
+     * 永远命中下限——探针形同虚设。改阶梯：测 1/8/64/512
      * 并发吞吐，找增益比 <1.5（饱和拐点）的档位。
-     * v7.5.0：补传 Cookie（旧实现漏传，需登录直链探针全 0）。
+     * 补传 Cookie（旧实现漏传，需登录直链探针全 0）。
      */
     private fun autoTune(
         client: OkHttpClient,
@@ -1294,13 +1294,13 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
     }
 
     /**
-     * 探测：total + Range 支持（v5.3.2 双重探测）。
+     * 探测：total + Range 支持（双重探测）。
      *
      * 真机日志实锤：夸克 CDN 直链拒绝 HEAD（探测直接失败 → 整任务
      * 失败）。修复：HEAD 失败后用 GET Range: bytes=0-0 探测——
      * Content-Range: bytes 0-0/TOTAL 给出真实总长；两者都失败由
      * 调用方降级单流（contentLength 兜底），下载永不因探测而死。
-     * v7.5.0：探测阶段同样过守卫——挑战页/过期直链给出明确日志。
+     * 探测阶段同样过守卫——挑战页/过期直链给出明确日志。
      */
     private fun probeRange(
         client: OkHttpClient,
@@ -1383,7 +1383,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         return null
     }
 
-    /** 服务器不支持 Range 的降级单流（v7.5.0：同样守卫 + 直链刷新）。 */
+    /** 服务器不支持 Range 的降级单流（同样守卫 + 直链刷新）。 */
     private suspend fun downloadSingleStream(
         client: OkHttpClient,
         linkPool: LinkPool,
@@ -1404,7 +1404,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
             val urls = linkPool.snapshot()
             if (urls.isEmpty()) return fail(fileName)
             val url = urls[0]
-            // v7.6.0：每轮现取 Cookie（刷新直链后旧 Cookie 已失效）
+            // 每轮现取 Cookie（刷新直链后旧 Cookie 已失效）
             val cookieNow = cookieOf()
             val request = Request.Builder()
                 .url(url)
@@ -1519,7 +1519,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         return fail(fileName)
     }
 
-    // ---- v7.5.0：直链池（过期刷新 + 轮换） ----
+    // ---- 直链池（过期刷新 + 轮换） ----
 
     /**
      * 直链池。
@@ -1538,18 +1538,18 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         private val panKey: String,
         private val repos: org.panboost.core.domain.DriveRepositoryProvider,
         private val log: AppLog,
-        /** 刷新前回调：让 Cookie 缓存立即失效（v7.6.0）。 */
+        /** 刷新前回调：让 Cookie 缓存立即失效（）。 */
         private val invalidateCookie: () -> Unit = {},
     ) {
         private val urls = java.util.concurrent.atomic.AtomicReference(initial)
         private val mutex = Mutex()
         private val lastRefreshAt = AtomicLong(0L)
         private val refreshCount = AtomicInteger(0)
-        /** v0.18：上次**扩容**时刻（与刷新分开计——刷新是换链，扩容是加节点）。 */
+        /** 上次**扩容**时刻（与刷新分开计——刷新是换链，扩容是加节点）。 */
         private val lastExpandAtMs = AtomicLong(Long.MIN_VALUE)
 
         /**
-         * 直链批次代号（v7.6.0）。
+         * 直链批次代号（）。
          *
          * 慢链黑名单是按"链序号"记的，而链序号只在同一批直链内有意义。
          * 刷新后 `urls` 整体换新，旧序号指向的已是完全不同的 CDN 节点
@@ -1568,11 +1568,11 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         /** 当前持有的独立 CDN 节点数（直链条数）。 */
         fun nodeCount(): Int = urls.get().size
 
-        /** v0.18：上次扩容时刻（毫秒），供 [NodeScalingPolicy] 判节奏。 */
+        /** 上次扩容时刻（毫秒），供 [NodeScalingPolicy] 判节奏。 */
         fun lastExpandAt(): Long = lastExpandAtMs.get()
 
         /**
-         * v0.18：**增量扩链**——追加新的独立 CDN 节点直链。
+         * **增量扩链**——追加新的独立 CDN 节点直链。
          *
          * ## 为什么是「追加」而不是「替换」
          *
@@ -1643,7 +1643,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         /**
          * 回原网盘重解析直链。
          *
-         * v7.6.0：刷新前先让 Cookie 缓存失效。夸克系的直链签名材料含
+         * 刷新前先让 Cookie 缓存失效。夸克系的直链签名材料含
          * `__puus`（服务端会周期性轮换），只换 URL 不换 Cookie 等于
          * 用旧钥匙开新锁——新链会立即再 403。
          *
@@ -1663,7 +1663,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                     // 会读实时罐，这样签出来的新链与之后下载用的 Cookie
                     // 是同一份会话
                     invalidateCookie()
-                    // v0.18：刷新时取链数与**当前节点数对齐**——刷新是
+                    // 刷新时取链数与**当前节点数对齐**——刷新是
                     // 「换一批链」，不该把已经扩到 16 个节点的状态打回 4 个
                     // （否则一次直链过期就把并行度清零，总速立刻掉下来）。
                     val keep = urls.get().size.coerceAtLeast(1)
@@ -1688,7 +1688,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         }
     }
 
-    // ---- v7.7.0：慢连接抢占 ----
+    // ---- 慢连接抢占 ----
 
     /**
      * 慢连接被主动掐断（语义是「换连接」而不是「失败」）。
@@ -1763,7 +1763,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 "第$preemptCount/${ChunkPreemptor.MAX_PER_CHUNK}次"
     }
 
-    // ---- v7.5.0：全局错误预算 ----
+    // ---- 全局错误预算 ----
 
     /**
      * 全局错误预算（跨 worker 共享）。
@@ -1802,7 +1802,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
     }
 
     /**
-     * 僵尸连接看门狗（v7.5.0）。
+     * 僵尸连接看门狗（）。
      *
      * OkHttp 的 readTimeout 只在"完全无字节"时触发，而某些 CDN 会
      * 每 30s 吐 1 字节吊住连接（限速排队）。本流在每次 read 后检查
@@ -1843,12 +1843,12 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         override fun close() = delegate.close()
     }
 
-    // ---- 通知（v7.3.0：点按跳转 + 完成通知）----
+    // ---- 通知（点按跳转 + 完成通知）----
 
     /**
      * 主界面跳转 PendingIntent（通知点按）。
      *
-     * v7.3.0：包管理器取启动 Intent（getLaunchIntentForPackage）——
+     * 包管理器取启动 Intent（getLaunchIntentForPackage）——
      * data 层无法引用 app 层 MainActivity（依赖方向：app→data），
      * 包名启动 Intent 零类引用同效果（系统定位 launcher Activity）。
      */
@@ -1916,7 +1916,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
-                // v7.3.0：点通知跳 App（ROADMAP P3#16）
+                // 点通知跳 App（ROADMAP P3#16）
                 .setContentIntent(mainPendingIntent())
                 .build()
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -1929,7 +1929,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         }
     }
 
-    // ---- v6.2.0：网盘无关下载上下文 ----
+    // ---- 网盘无关下载上下文 ----
 
     /** panKey 直查 + URL 域反查兜底。 */
     private fun panFor(panKey: String?, url: String) =
@@ -1947,7 +1947,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                 }
             }
 
-    // v7.6.0：panCookie() 已迁出为 LiveCookieProvider——下载过程中
+    // panCookie() 已迁出为 LiveCookieProvider——下载过程中
     // 必须能重读 Cookie（__puus 会被服务端轮换），一次性快照不再够用。
 
     /** 目标文件是否文本类型（挑战页判定用）。 */
@@ -2023,14 +2023,14 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         const val KEY_THREADS = "threads"
         const val KEY_SPEED = "speed"
 
-        /** v7.5.0：网盘文件 id（直链过期重解析用）。 */
+        /** 网盘文件 id（直链过期重解析用）。 */
         const val KEY_FID = "fid"
 
-        /** v8.2.0：整夹下载相对路径（含子目录）。 */
+        /** 整夹下载相对路径（含子目录）。 */
         const val KEY_RELATIVE_PATH = "relativePath"
 
         /**
-         * v7.8.0：稳定任务 id（分片目录名 + 续传凭据）。
+         * 稳定任务 id（分片目录名 + 续传凭据）。
          *
          * 必须是 DownloadTask.id 而不是 WorkManager 的 work id：重试
          * 会新建 work（新 id），只有 DownloadTask.id 跨重试不变。
@@ -2041,7 +2041,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         const val AUTO_THREADS = 0
 
         /**
-         * 默认并发：v8.1.0 由 512 下调为 32（对齐云析 CYQawa/YunX 真机验证档位）。
+         * 默认并发：由 512 下调为 32（对齐云析 CYQawa/YunX 真机验证档位）。
          *
          * 512 路并发 Range 打下去，网盘 CDN 的软阈值会把大量请求降级成 200 全量，
          * 触发 DownloadGuard 的 RANGE_IGNORED → 整任务降级单流 → 实测塌到 258KB/s。
@@ -2052,30 +2052,30 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         const val SMALL_FILE_THREADS = 16
         const val AUTO_MAX_THREADS = 512
 
-        // v0.17（云析实证）块模型常量：
+        // （云析实证）块模型常量：
         // BLOCKS_PER_WORKER=8 = 任务池盈余倍数（不是每 worker 固定 8 块，
         // 而是 wanted=max(分档基数, 线程×8)，worker 循环领取，慢片被盈余覆盖）。
         const val BLOCKS_PER_WORKER = 8
-        /** v0.17：块数硬上限（云析同款 512）——再多 Range 请求开销反噬。 */
+        /** 块数硬上限（云析同款 512）——再多 Range 请求开销反噬。 */
         const val MAX_CHUNKS = 4096
         const val AUTO_TUNE_MIN_BYTES = 64L * 1024 * 1024
-        // v7.4.0：auto 三档分档阈值与线程数
+        // auto 三档分档阈值与线程数
         const val AUTO_SMALL_FILE_BYTES = 4L * 1024 * 1024
         const val AUTO_TINY_THREADS = 8
         const val AUTO_MID_THREADS = 32
         const val AUTO_TUNE_GAIN_THRESHOLD = 1.5
 
-        // v7.5.0：单块最大尝试次数（旧 3 次对过期直链不够——刷新后
+        // 单块最大尝试次数（旧 3 次对过期直链不够——刷新后
         // 还需一次成功机会）
         const val MAX_ATTEMPTS = 4
 
-        /** v8.3.0：任务级自动重试次数（块级重试仍耗尽后由 WorkManager 重跑整个任务）。 */
+        /** 任务级自动重试次数（块级重试仍耗尽后由 WorkManager 重跑整个任务）。 */
         const val MAX_TASK_RETRIES = 3
 
         /**
          * 累计多少块命中「Range 被忽略」才判定整条链不支持分块。
          *
-         * v8.1.0 由 2 上调为 3（对齐云析 RANGE_IGNORED_TOLERANCE）：
+         * 由 2 上调为 3（对齐云析 RANGE_IGNORED_TOLERANCE）：
          * 网盘 CDN 把并发 Range 降级成 200 是**偶发中间态**，不是这条链
          * 永久不支持分块。容忍 2 太激进——只要两路撞上就整任务降级单流，
          * 这正是 512 并发时速度塌到 258KB/s 的直接推手。云析容忍 3 次、
@@ -2083,7 +2083,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
          */
         const val RANGE_IGNORED_TOLERANCE = 3
 
-        /** v7.8.0：分片目录保留期（超期且未再动过即回收）。 */
+        /** 分片目录保留期（超期且未再动过即回收）。 */
         const val STALE_PARTS_MS = 7L * 24 * 60 * 60 * 1000
 
         /** 单块内允许的直链刷新次数（防刷新风暴打网盘接口）。 */
@@ -2093,7 +2093,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         const val REFRESH_MIN_INTERVAL_MS = 3_000L
 
         /**
-         * v7.7.0：错峰建连——第 i 个 worker 首次请求前延迟
+         * 错峰建连——第 i 个 worker 首次请求前延迟
          * `min(i, STAGGER_CAP) × STAGGER_MS`。
          *
          * 512 路同时握手 = 瞬间 512 次 TCP+TLS 建连，路由器与网卡在这里
@@ -2123,25 +2123,25 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
         /** 块读超时（与看门狗同量级）。 */
         const val READ_TIMEOUT_S = 45L
 
-        // v6.0.0：并发收敛 8——OpenList(25217★) quark_uc 驱动实战
+        // 并发收敛 8——OpenList(25217★) quark_uc 驱动实战
         const val SLOW_START = 16
 
-        /** v7.6.0：AIMD 下限（撞墙再狠也留这么多并发，否则吞吐归零）。 */
+        /** AIMD 下限（撞墙再狠也留这么多并发，否则吞吐归零）。 */
         const val AIMD_FLOOR = 8
 
-        // v8.2.0：慢链判定迁移到 SlowLinkJudge（按并发摊薄缩放）。
+        // 慢链判定迁移到 SlowLinkJudge（按并发摊薄缩放）。
         // 旧的固定 64KB/s 阈值会在高并发下误杀正常链（见日志 #35），已废弃。
 
-        // v5.5.0：进度上报节流（WorkManager IPC 隐性开销）
+        // 进度上报节流（WorkManager IPC 隐性开销）
         const val REPORT_INTERVAL_MS = 400L
 
-        // v6.2.1：进度日志周期
+        // 进度日志周期
         const val PROGRESS_LOG_MS = 5_000L
 
         private val JITTER_MS = 0L..40L
 
         /**
-         * 非夸克系网盘的下载 UA（v7.6.0：桌面 → 移动端）。
+         * 非夸克系网盘的下载 UA（桌面 → 移动端）。
          *
          * 旧值是 Windows 桌面 Chrome。问题不在"像不像浏览器"，而在
          * **自相矛盾**：OkHttp 的 TLS 指纹是 BoringSSL（无 GREASE、
@@ -2159,7 +2159,7 @@ class MultiThreadDownloadWorker @AssistedInject constructor(
                     "(KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
 
         /**
-         * 百度下载专用 UA（v0.13——OpenList baidu_netdisk linkOfficial
+         * 百度下载专用 UA（——OpenList baidu_netdisk linkOfficial
          * 规格：`User-Agent: pan.baidu.com`）。
          *
          * 百度 dlink 的速度分级按 UA 走：`pan.baidu.com` 是官方

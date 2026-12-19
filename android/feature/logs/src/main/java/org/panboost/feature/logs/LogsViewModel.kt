@@ -13,7 +13,7 @@ import org.panboost.core.logging.AppLog
 import javax.inject.Inject
 
 /**
- * 日志屏 ViewModel（v5.0.0）。
+ * 日志屏 ViewModel（）。
  *
  * 1s 轮询环形缓冲快照（旧→新）——日志屏实时滚动。
  */
@@ -25,10 +25,10 @@ class LogsViewModel @Inject constructor(
     private val _entries = MutableStateFlow<List<AppLog.Entry>>(emptyList())
     val entries: StateFlow<List<AppLog.Entry>> = _entries.asStateFlow()
 
-    /** v0.6：导出全量日志文本（日志屏「导出」按钮 → 分享面板）。 */
+    /** 导出全量日志文本（日志屏「导出」按钮 → 分享面板）。 */
     fun exportLogs(): String = appLog.exportText()
 
-    /** v0.7：存为 TXT 到系统下载目录（返回位置描述，失败 null）。 */
+    /** 存为 TXT 到系统下载目录（返回位置描述，失败 null）。 */
     fun exportToTxtFile(): String? = appLog.exportToFile()
 
     init {

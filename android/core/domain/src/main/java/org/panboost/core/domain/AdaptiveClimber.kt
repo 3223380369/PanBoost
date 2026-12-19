@@ -4,7 +4,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * 自适应并发控制器（v0.16）——**吞吐反馈爬山**，纯 Kotlin 可单测。
+ * 自适应并发控制器（）——**吞吐反馈爬山**，纯 Kotlin 可单测。
  *
  * ## 为什么替掉 Aimd
  *

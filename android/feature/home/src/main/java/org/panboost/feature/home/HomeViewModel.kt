@@ -24,7 +24,7 @@ import java.util.UUID
 import javax.inject.Inject
 
 /**
- * 首屏 ViewModel（v5.2.0 网盘选择层；v0.3 修复默认请求串盘）。
+ * 首屏 ViewModel（网盘选择层；修复默认请求串盘）。
  *
  * 账号账簿是网盘选择的唯一事实来源：进入页面时等第一帧账号流，
  * 自动落到第一个已登录网盘；一个都没有就不打任何网盘 API，
@@ -220,7 +220,7 @@ class HomeViewModel @Inject constructor(
         panel.update { it.copy(downloading = file) }
         viewModelScope.launch {
             try {
-                // v0.18：初始取 8 条直链（=8 个独立 CDN 节点）。
+                // 初始取 8 条直链（=8 个独立 CDN 节点）。
                 // 直链数 = 独立带宽源数量，总吞吐 ≈ N × 单节点吞吐——
                 // 过去只取 4 条，512 连接全压 4 个节点（每节点 128 路），
                 // 单连接被摊到 7KB/s。8 条是「秒开 + 不撞 API 节流」的平衡点，
@@ -259,7 +259,7 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * v8.2.0：整夹下载——递归展开文件夹，逐文件取直链并入队，
+     * 整夹下载——递归展开文件夹，逐文件取直链并入队，
      * 每个任务携带相对路径，落盘时重建原目录结构。
      */
     private fun downloadFolder(dir: DriveFile) {
@@ -354,7 +354,7 @@ class HomeViewModel @Inject constructor(
         /** 能力唯一来源在 PanCapabilities（domain 层），此处不再重复维护。 */
 
         /**
-         * v0.18：初始直链条数（= 初始独立 CDN 节点数）。
+         * 初始直链条数（= 初始独立 CDN 节点数）。
          *
          * 直链数就是独立带宽源的数量——总吞吐 ≈ 节点数 × 单节点吞吐。
          * 过去只取 4 条，512 条连接全压 4 个节点（每节点 128 路严重过度
@@ -364,7 +364,7 @@ class HomeViewModel @Inject constructor(
          */
         const val INITIAL_LINKS = 8
 
-        /** v0.23：回到前台按需刷新的最小间隔（避免每次切 Tab 都重新拉列表）。 */
+        /** 回到前台按需刷新的最小间隔（避免每次切 Tab 都重新拉列表）。 */
         const val RESUME_REFRESH_MS = 30_000L
     }
 

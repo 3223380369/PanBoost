@@ -1,7 +1,7 @@
 package org.panboost.core.domain
 
 /**
- * 顺序落盘的"已提交偏移"控制块（v7.9.0）。
+ * 顺序落盘的"已提交偏移"控制块（）。
  *
  * 参考 N_m3u8DL-RE 的 `*.meta`（fsync 之后才写的已提交偏移）与
  * GeZi/SequentialFileStorage 的顺序落盘。解决的是合并阶段崩溃的问题：

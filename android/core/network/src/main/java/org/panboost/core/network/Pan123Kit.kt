@@ -5,7 +5,7 @@ import org.json.JSONObject
 import org.panboost.core.domain.DriveFile
 
 /**
- * 123云盘纯函数集（v0.4）：/b/api/file/list/new 响应解析。
+ * 123云盘纯函数集（）：/b/api/file/list/new 响应解析。
  * 字段规格经 alist / OpenList drivers/123 实证（键名大写驼峰）。
  */
 object Pan123Kit {

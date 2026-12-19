@@ -15,7 +15,7 @@ import javax.inject.Singleton
 import kotlin.coroutines.resume
 
 /**
- * 迅雷网页 captcha 续签器（v0.4）。
+ * 迅雷网页 captcha 续签器（）。
  *
  * 机制与 GeZi 下载器 XunleiCaptchaFetcher 实证一致：迅雷网页每次打开
  * 都会在 localStorage 写一枚新鲜的 captcha_<clientId>（token +

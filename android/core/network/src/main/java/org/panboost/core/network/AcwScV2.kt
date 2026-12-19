@@ -1,7 +1,7 @@
 package org.panboost.core.network
 
 /**
- * 蓝奏云 acw_sc__v2 反爬挑战求解（v0.11——OpenList lanzou/help.go
+ * 蓝奏云 acw_sc__v2 反爬挑战求解（——OpenList lanzou/help.go
  * CalcAcwScV2 逐行移植）。
  *
  * 页面被过多访问或其他情况下，蓝奏有时先返回一个 JS 加密页：

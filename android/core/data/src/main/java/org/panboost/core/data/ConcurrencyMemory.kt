@@ -6,7 +6,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 跨任务并发记忆（v7.6.0）。
+ * 跨任务并发记忆（）。
  *
  * ## 解决什么
  *

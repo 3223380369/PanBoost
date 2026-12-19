@@ -28,8 +28,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     minSdk = 26
                     targetSdk = 36
                     // 版本从新仓库起算（简洁语义）
-                    versionCode = 45
-                    versionName = "0.43.0"
+                    versionCode = 46
+                    versionName = "0.43.1"
                     testInstrumentationRunner =
                         "androidx.test.runner.AndroidJUnitRunner"
                 }
@@ -39,7 +39,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 }
                 buildTypes {
                     release {
-                        // v0.22：恢复 R8 全模式 + 资源收缩。
+                        // 恢复 R8 全模式 + 资源收缩。
                         // 旧版交付"完整包"导致 12MB 里 11.7MB 全是未裁剪 dex
                         // （95.5%）：material-icons-extended 的 3000+ 图标、
                         // Compose 未用路径全被打进包里。App 自身代码由
@@ -69,7 +69,7 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             extensions.configure<KotlinAndroidProjectExtension> {
                 compilerOptions {
                     jvmTarget.set(JvmTarget.JVM_17)
-                    // v0.22：全局开启 M3 Expressive / M3 实验 API（组件库统一使用）
+                    // 全局开启 M3 Expressive / M3 实验 API（组件库统一使用）
                     freeCompilerArgs.addAll(
                         "-opt-in=androidx.compose.material3.ExperimentalMaterial3Api",
                         "-opt-in=androidx.compose.material3.ExperimentalMaterial3ExpressiveApi",

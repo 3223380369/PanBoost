@@ -19,7 +19,7 @@ import javax.inject.Singleton
 /**
  * 公共 Download 落盘写入器（第 2 周核心：MediaStore 正统路径）。
  *
- * Kivy 时代四轮真机坑（v3.2.5~v3.2.8 的 O_RDWR 拒发、隐藏文件
+ * Kivy 时代四轮真机坑（~的 O_RDWR 拒发、隐藏文件
  * 误判、flock EACCES、ftruncate 被拒）的总结论：Android 11+ 上
  * 应用对公共 Download 的媒体文件没有直写路径权限，唯一正统是
  * MediaStore 插入——本类即该路径的实现：
@@ -68,7 +68,7 @@ class MediaStoreDownloadsWriter @Inject constructor(
      *
      * @param fileName 如 "panboost_验收.bin"
      * @param mime 如 "application/octet-stream"
-     * @param subDir v8.2.0 整夹下载的相对子目录（如 "剧集/第1季"），
+     * @param subDir 整夹下载的相对子目录（如 "剧集/第1季"），
      *               为空则落到 PanBoost 根目录。路径由调用方净化过。
      */
     fun create(fileName: String, mime: String, subDir: String = ""): Output {
@@ -132,7 +132,7 @@ class MediaStoreDownloadsWriter @Inject constructor(
         )
     }
 
-    // ---- v7.9.0：可 seek 的顺序装配输出 ----
+    // ---- 可 seek 的顺序装配输出 ----
 
     /**
      * 打开一个"可随机写"的目标文件句柄，供顺序落盘装配器按 offset 直接写。

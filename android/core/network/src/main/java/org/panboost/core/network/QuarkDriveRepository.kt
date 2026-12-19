@@ -33,7 +33,7 @@ class QuarkDriveRepository @Inject constructor(
         checkCode(root)
         val list = root.optJSONObject("data")?.optJSONArray("list")
         if (list == null) {
-            // v5.2.0：夸克对失效 Cookie 会返回"假成功"（code:0 但无 data）
+            // 夸克对失效 Cookie 会返回"假成功"（code:0 但无 data）
             // ——记入日志供诊断（日志屏可见）
             appLog.warn("drive", "list 响应无 data.list：${body.take(160)}")
             throw IllegalStateException(
@@ -62,7 +62,7 @@ class QuarkDriveRepository @Inject constructor(
     }
 
     private companion object {
-        // v0.18：4 → 32。总吞吐 ≈ 节点数 × 单节点吞吐（见 NodeScalingPolicy），
+        // 4 → 32。总吞吐 ≈ 节点数 × 单节点吞吐（见 NodeScalingPolicy），
         // 真机日志里 512 连接摊到 4 个节点 = 每节点 128 路过度订阅，
         // 单连接被压到 7~10KB/s、总速卡在 1.1MB/s——瓶颈是节点数不是连接数。
         const val MULTI_URL_MAX = 32
@@ -76,9 +76,9 @@ class QuarkDriveRepository @Inject constructor(
         }
         val root = JSONObject(body)
         checkCode(root)
-        // v5.3.1：真机日志实锤 download 响应形态——data 为数组，
+        // 真机日志实锤 download 响应形态——data 为数组，
         // 元素是对象 {fid, file_name, pdir_fid, download_url?, ...}；
-        // v3.2.8 时代的裸数组 [fid, name, url, size] 形态已过时。
+        // 时代的裸数组 [fid, name, url, size] 形态已过时。
         // 旧解析 data.optString(2) 取裸数组下标 → 永远为空（列表
         // 200 成功却报"解析失败"的唯一根因）。
         val url = org.panboost.core.network.CookieKit.extractDownloadUrl(root.opt("data"))
@@ -106,7 +106,7 @@ class QuarkDriveRepository @Inject constructor(
         return urls.toList()
     }
 
-    /** HTTP 层错误映射（v5.1.0：401 = Cookie 过期引导重登）。 */
+    /** HTTP 层错误映射（401 = Cookie 过期引导重登）。 */
     private fun mapHttpError(e: retrofit2.HttpException): String = when (e.code()) {
         401, 403 -> "登录已过期（夸克 Cookie 约 3 小时限）——请到「账号」页重新登录夸克"
         429 -> "请求过于频繁被限流——请稍后再试"

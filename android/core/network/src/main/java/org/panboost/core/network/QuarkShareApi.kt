@@ -9,10 +9,10 @@ import retrofit2.http.Query
 /**
  * 夸克分享 Web API。
  *
- * v4.2.0 三步流（token → detail → download）在 2026-12 实测已失效：
+ * 三步流（token → detail → download）在 2026-12 实测已失效：
  * `GET sharepage/download` 三域名全部 404（端点下线）。
  *
- * v8.0.0 改为 2026 真实四步流（沙箱实测 + Ruk1ng001/QuarkDownloader
+ * 改为 2026 真实四步流（沙箱实测 + Ruk1ng001/QuarkDownloader
  * 抓包实锤，见 RESEARCH.md 第八节）：
  * 1. POST /1/clouddrive/share/sharepage/token  → data.stoken
  * 2. GET  /1/clouddrive/share/sharepage/detail → data.list[]（含 share_fid_token）
@@ -47,7 +47,7 @@ interface QuarkShareApi {
     ): ResponseBody
 
     /**
-     * v8.0.0：转存分享文件到本人网盘（取直链的前置条件）。
+     * 转存分享文件到本人网盘（取直链的前置条件）。
      * body 由 QuarkShareKit.saveBody 构造：
      * {fid_list, fid_token_list, to_pdir_fid, pwd_id, stoken, pdir_fid, scene:"link"}
      */
@@ -58,7 +58,7 @@ interface QuarkShareApi {
         @Body body: okhttp3.RequestBody,
     ): ResponseBody
 
-    /** v8.0.0：轮询转存任务状态；data.status=2 表示成功、3 表示失败。 */
+    /** 轮询转存任务状态；data.status=2 表示成功、3 表示失败。 */
     @GET("1/clouddrive/task")
     suspend fun task(
         @Query("pr") pr: String = "ucpro",
@@ -68,7 +68,7 @@ interface QuarkShareApi {
     ): ResponseBody
 
     companion object {
-        /** 提取码参数：?code=xxx / &pwd=xxx / #xxxx（v3.2.8 _share_key） */
+        /** 提取码参数：?code=xxx / &pwd=xxx / #xxxx（_share_key） */
         const val SHARE_URL_PATTERN = "quark\\.cn/s/([A-Za-z0-9]+)"
     }
 }

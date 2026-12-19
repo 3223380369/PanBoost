@@ -11,7 +11,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 429 频控自动退避单测（v0.12）——MockWebServer 全真链路。
+ * 429 频控自动退避单测（）——MockWebServer 全真链路。
  */
 class RiskBackoffInterceptorTest {
 

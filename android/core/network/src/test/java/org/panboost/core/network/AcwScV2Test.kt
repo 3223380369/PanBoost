@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * acw_sc__v2 挑战求解单测（v0.11——OpenList CalcAcwScV2 移植核验）。
+ * acw_sc__v2 挑战求解单测（——OpenList CalcAcwScV2 移植核验）。
  */
 class AcwScV2Test {
 

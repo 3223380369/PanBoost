@@ -16,10 +16,10 @@ import java.util.UUID
 import javax.inject.Inject
 
 /**
- * 分享屏 ViewModel（v4.2.0：YunX 核心体验回补）。
+ * 分享屏 ViewModel（YunX 核心体验回补）。
  *
  * Parse：ShareRepository.resolve（夸克三步流）→ 文件列表整列
- * 替换（默认全不选——用户勾选后下载，v3.0.0 起的语义）。
+ * 替换（默认全不选——用户勾选后下载，起的语义）。
  * DownloadSelected：逐文件 enqueue（DownloadTask 携带直链）→
  * snackbar 引导去下载页；进度/取消/重试由既有下载链承担。
  */
@@ -45,7 +45,7 @@ class ShareViewModel @Inject constructor(
         }
     }
 
-    /** 剪贴板识别（v4.2.0 P0#2）：填入不覆盖用户已输入。 */
+    /** 剪贴板识别（P0#2）：填入不覆盖用户已输入。 */
     fun onClipboardShareUrl(url: String) {
         val cur = _uiState.value.shareUrl
         if (cur.isBlank() && url != cur) {
@@ -87,7 +87,7 @@ class ShareViewModel @Inject constructor(
     }
 
     /**
-     * v0.23：下载前按需换链（百度等延迟解析网盘：选中才转存取直链）。
+     * 下载前按需换链（百度等延迟解析网盘：选中才转存取直链）。
      * 逐个串行解析——避免同时转存多个文件触发百度频控；失败的条目
      * 不阻塞其余条目，最后汇总提示。
      */
@@ -96,7 +96,7 @@ class ShareViewModel @Inject constructor(
         if (!state.canDownload) return
         val picked = state.files.filter { it.key in state.selected }
         if (picked.isEmpty()) return
-        // v6.2.0：按分享链接反查网盘（Worker 动态算下载上下文）
+        // 按分享链接反查网盘（Worker 动态算下载上下文）
         val panKey = org.panboost.core.domain.PanCatalog
             .byShareUrl(state.shareUrl)?.key.orEmpty()
         _uiState.update { it.copy(downloading = true) }

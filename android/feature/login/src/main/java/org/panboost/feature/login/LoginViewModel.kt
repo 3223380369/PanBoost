@@ -18,9 +18,9 @@ import org.panboost.core.network.TokenKit
 import javax.inject.Inject
 
 /**
- * 通用网盘登录 ViewModel（v4.3.0 → v0.43 真实校验改造）。
+ * 通用网盘登录 ViewModel（真实校验改造）。
  *
- * v0.43 核心变化：登录态不再靠「Cookie 特征键本地匹配」这种假象判定，
+ * 核心变化：登录态不再靠「Cookie 特征键本地匹配」这种假象判定，
  * 而是经 [CredentialVerifier] 用服务端账号接口**实测**候选凭证——
  * 只有服务端确认可用才入库 + loggedIn=true。这是云析（YunX）验证过的正解，
  * 根治「账号页显示已登录、实际下载时凭证无效」以及「游客/中间态 Cookie 被误存」。

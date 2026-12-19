@@ -55,7 +55,7 @@ class SlowLinkJudgeTest {
         assertTrue(SlowLinkJudge.chainBandwidthBps("ALIPAN") == 2_600L * 1024)
     }
 
-    // ---- v0.9 相对判据（真机日志 #47 夸克 4 链全误杀场景） ----
+    // ---- 相对判据（真机日志 #47 夸克 4 链全误杀场景） ----
 
     @Test
     fun `相对判据 大家都40KB 谁都不杀`() {

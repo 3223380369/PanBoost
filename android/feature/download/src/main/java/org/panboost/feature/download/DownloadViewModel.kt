@@ -34,7 +34,7 @@ class DownloadViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _urlInput = MutableStateFlow("")
-    // v0.15：从全局偏好恢复，杀进程后选择不再归位
+    // 从全局偏好恢复，杀进程后选择不再归位
     private val _threadsChoice = MutableStateFlow(prefs.threadsChoice)
 
     val uiState: StateFlow<DownloadUiState> =
@@ -58,18 +58,18 @@ class DownloadViewModel @Inject constructor(
             is DownloadIntent.UrlChanged -> _urlInput.value = intent.url
             is DownloadIntent.ThreadsChanged -> {
                 _threadsChoice.value = intent.choice
-                prefs.threadsChoice = intent.choice  // v0.15：落盘，所有入口生效
+                prefs.threadsChoice = intent.choice  // 落盘，所有入口生效
             }
             is DownloadIntent.Cancel -> downloadRepository.cancel(intent.taskId)
             is DownloadIntent.Retry -> {
-                // v5.3.3：从当前状态找原任务（完整 URL/文件名/线程）
+                // 从当前状态找原任务（完整 URL/文件名/线程）
                 uiState.value.tasks.firstOrNull { it.id == intent.taskId }
                     ?.let { downloadRepository.retry(it) }
             }
         }
     }
 
-    /** URL 直链下载（v5.0.0：v3.2.8「高级下载」回补）。 */
+    /** URL 直链下载（「高级下载」回补）。 */
     private fun startUrlDownload() {
         val url = _urlInput.value.trim()
         if (!url.startsWith("http")) return
@@ -82,7 +82,7 @@ class DownloadViewModel @Inject constructor(
                 mimeType = "application/octet-stream",
                 totalBytes = 0L,
                 threadsChoice = _threadsChoice.value,
-                // v6.2.0：URL 域反查网盘（Worker 兜底同样反查）
+                // URL 域反查网盘（Worker 兜底同样反查）
                 panKey = org.panboost.core.domain.PanCatalog.byShareUrl(url)?.key ?: "",
             )
         )

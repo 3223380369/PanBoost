@@ -4,14 +4,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 蓝奏 acw_sc__v2 挑战答案的进程级会话（v0.12）。
+ * 蓝奏 acw_sc__v2 挑战答案的进程级会话（）。
  *
- * v0.11 的缺陷：LanzouDriveRepository 与 LanzouShareResolver 各自
+ * 的缺陷：LanzouDriveRepository 与 LanzouShareResolver 各自
  * 持有独立的 acwCookie 字段——主页仓库刚解算完挑战，分享解析器
  * 又被挑战一轮（反过来亦然），同一答案被重复解算；且各自只重试
  * 一轮，遇到「挑战后仍挑战」（服务器连续发挑战页）直接失败。
  *
- * v0.12：答案集中到本会话——任一处解算成功，全进程复用；
+ * 答案集中到本会话——任一处解算成功，全进程复用；
  * 解算轮次上限（MAX_ROUNDS）由调用方循环控制，连续超限即作废
  * 缓存（服务器可能已轮换密钥/强制重新挑战）。
  */

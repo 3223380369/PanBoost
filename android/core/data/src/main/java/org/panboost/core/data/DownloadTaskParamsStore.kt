@@ -9,12 +9,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 下载任务参数存储（v7.5.0）。
+ * 下载任务参数存储（）。
  *
  * 解决的问题：WorkManager 的 WorkInfo **只暴露进度/结果，不暴露
  * inputData**，所以下载屏把任务映射回 DownloadTask 时拿不到真实
  * URL——旧实现只能填 `mock://文件名`，导致「失败任务点重试」被
- * 当成模拟下载（v5.3.3 修过一次，但 toTask 又把它带回来了）；
+ * 当成模拟下载（修过一次，但 toTask 又把它带回来了）；
  * 更要命的是没有 fid 就没法在直链过期后回网盘重解析。
  *
  * 本类按 workId 持久化任务参数（JSON 落 filesDir，上限 300 条），
@@ -34,7 +34,7 @@ class DownloadTaskParamsStore @Inject constructor(
         val threads: String = "512",
         val fileName: String = "",
         val mime: String = "application/octet-stream",
-        /** v8.2.0：整夹下载的相对路径（含子目录），单文件为空。 */
+        /** 整夹下载的相对路径（含子目录），单文件为空。 */
         val relativePath: String = "",
     )
 

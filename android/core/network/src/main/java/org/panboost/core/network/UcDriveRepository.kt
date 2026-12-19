@@ -7,7 +7,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * UC 网盘仓库（v6.6.0——与 QuarkDriveRepository 同构，仅 API 实例/
+ * UC 网盘仓库（——与 QuarkDriveRepository 同构，仅 API 实例/
  * 特征键不同；解析逻辑经 CookieKit 共享）。
  *
  * OpenList quark_uc 驱动实证：两家 API 响应形态完全一致
@@ -122,7 +122,7 @@ class UcDriveRepository @Inject constructor(
     }
 
     private companion object {
-        // v0.18：4 → 32（与夸克同理——UC 的 download API 同样每次返回
+        // 4 → 32（与夸克同理——UC 的 download API 同样每次返回
         // 不同 CDN 节点，节点数才是总吞吐的倍数）
         const val MULTI_URL_MAX = 32
     }

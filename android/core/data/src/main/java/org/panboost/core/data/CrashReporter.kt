@@ -12,9 +12,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 全局崩溃捕获（v4.1.1：v3.2 诊断能力回魂）。
+ * 全局崩溃捕获（诊断能力回魂）。
  *
- * v3.2.8 的 _install_crash_logger（sys.excepthook + Kivy
+ * 的 _install_crash_logger（sys.excepthook + Kivy
  * ExceptionManager → crash-*.log）在原生栈的等价物：
  * - Thread.setDefaultUncaughtExceptionHandler 捕获主线程/worker
  *   线程全部未捕获异常

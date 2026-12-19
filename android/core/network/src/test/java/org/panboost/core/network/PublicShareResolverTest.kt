@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * 公开分享直链解析纯函数单测（v0.3：GDrive/Dropbox/OneDrive/Box/Yandex）。
+ * 公开分享直链解析纯函数单测（GDrive/Dropbox/OneDrive/Box/Yandex）。
  */
 class PublicShareResolverTest {
 

@@ -7,7 +7,7 @@ import retrofit2.http.POST
 import retrofit2.http.Query
 
 /**
- * UC 网盘 Web API（v6.6.0——OpenList quark_uc 驱动实锤：夸克/UC
+ * UC 网盘 Web API（——OpenList quark_uc 驱动实锤：夸克/UC
  * 同源 clouddrive API，仅 baseUrl/UA/pr 三参数不同）。
  *
  * 规格（OpenList meta.go UC 实例）：

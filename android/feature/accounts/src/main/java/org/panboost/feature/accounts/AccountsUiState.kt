@@ -3,11 +3,11 @@ package org.panboost.feature.accounts
 import org.panboost.core.domain.AccountEntry
 
 /**
- * 账号屏 UiState（v4.3.0 MVI）。
+ * 账号屏 UiState（MVI）。
  *
- * entries 为 8 网盘账簿（v0.11 只留全链路实现）（Cookie 变化实时驱动）；
+ * entries 为 8 网盘账簿（只留全链路实现）（Cookie 变化实时驱动）；
  * pasteDialogFor 为手动粘贴 Cookie 对话框目标网盘；
- * v0.6 verifyResults：实测结果（panKey → true 有效 / false 无效），
+ * verifyResults：实测结果（panKey → true 有效 / false 无效），
  * 徽标据此区分「已登录」与「键齐全但实测无效」的假登录。
  */
 data class AccountsUiState(
@@ -16,7 +16,7 @@ data class AccountsUiState(
     val pasteValue: String = "",
     val snackbar: String? = null,
     val verifyResults: Map<String, Boolean> = emptyMap(),
-    // v0.10：实测失败原因（panKey → 仓库原话）
+    // 实测失败原因（panKey → 仓库原话）
     val verifyDetails: Map<String, String> = emptyMap(),
 ) {
     val verifiedCount: Int get() = entries.count { it.verified }

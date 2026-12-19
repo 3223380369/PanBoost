@@ -15,10 +15,10 @@ import java.util.UUID
 import javax.inject.Inject
 
 /**
- * 历史屏 ViewModel（v5.0.0）。
+ * 历史屏 ViewModel（）。
  *
  * 历史直通车（store 流）；清空/开关/失败重跑（重新 enqueue
- * 同 URL——v3.2.8 失败重跑语义）。
+ * 同 URL——失败重跑语义）。
  */
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
@@ -40,7 +40,7 @@ class HistoryViewModel @Inject constructor(
 
     fun setEnabled(enabled: Boolean) = history.setEnabled(enabled)
 
-    /** 失败/取消条目重新入队（v3.2.8 失败重跑；v5.3.3 带完整参数）。 */
+    /** 失败/取消条目重新入队（失败重跑；带完整参数）。 */
     fun retry(entry: DownloadHistoryEntry) {
         downloadRepository.enqueue(
             DownloadTask(
@@ -50,7 +50,7 @@ class HistoryViewModel @Inject constructor(
                 mimeType = guessMime(entry.name),
                 totalBytes = entry.size,
                 threadsChoice = "512",
-                // v6.2.0：URL 域反查网盘（Worker 兜底同样反查）
+                // URL 域反查网盘（Worker 兜底同样反查）
                 panKey = org.panboost.core.domain.PanCatalog.byShareUrl(entry.url)?.key ?: "",
             )
         )

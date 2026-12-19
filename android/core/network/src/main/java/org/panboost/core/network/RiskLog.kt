@@ -1,7 +1,7 @@
 package org.panboost.core.network
 
 /**
- * 风控事件日志出口（v0.12）。
+ * 风控事件日志出口（）。
  *
  * 拦截器/会话层不直接依赖 Android AppLog（依赖 Context 无法在
  * JVM 单测中构造）——统一走本接口，DI 层桥接到 AppLog 的

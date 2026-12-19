@@ -5,7 +5,7 @@ import java.net.Socket
 import javax.net.SocketFactory
 
 /**
- * 下载专用 Socket 工厂（v7.6.0）：调大接收缓冲区 + 关 Nagle。
+ * 下载专用 Socket 工厂（）：调大接收缓冲区 + 关 Nagle。
  *
  * ## 为什么值得单独做一个
  *

@@ -3,7 +3,7 @@ package org.panboost.core.network
 import org.json.JSONObject
 
 /**
- * Cookie / 直链解析纯函数工具集（v5.4.1：从 NetworkModule 内部类与
+ * Cookie / 直链解析纯函数工具集（从 NetworkModule 内部类与
  * QuarkDriveRepository 私有方法提炼——单一定义点 + JVM 可单测）。
  *
  * 全部为无副作用纯函数：mergeCookie/setKv/extractDownloadUrl。
@@ -24,7 +24,7 @@ object CookieKit {
     )
 
     /**
-     * v0.5：粘贴 Cookie 清洗——真机 errno=-6 的第一嫌疑。
+     * 粘贴 Cookie 清洗——真机 errno=-6 的第一嫌疑。
      *
      * 用户常从 DevTools 复制整行请求头（带 `Cookie:` 前缀）、带
      * 换行 / 引号 / Set-Cookie 属性。百度收到 `Cookie: Cookie: BDUSS=…`
@@ -52,7 +52,7 @@ object CookieKit {
     private val COOKIE_PREFIX_RE = Regex("""(?i)^\s*cookie\s*:""")
 
     /**
-     * v0.5：Cookie 指纹（日志专用，不落完整值）——排查 -6 时
+     * Cookie 指纹（日志专用，不落完整值）——排查 -6 时
      * 确认到底带了哪些键、值长什么样（首尾 3 字符 + 长度）。
      */
     fun fingerprint(cookie: String?): String =
@@ -90,10 +90,10 @@ object CookieKit {
     }
 
     /**
-     * 三形态 download_url 提取（v5.3.1 真机日志实锤修正后提炼）。
+     * 三形态 download_url 提取（真机日志实锤修正后提炼）。
      *
      * - 对象数组（当前夸克形态）：[{fid, file_name, download_url}]
-     * - 旧裸数组（v3.2.8 时代）：[fid, name, url, size]
+     * - 旧裸数组（时代）：[fid, name, url, size]
      * - 单对象：{download_url}
      */
     fun extractDownloadUrl(data: Any?): String {

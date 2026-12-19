@@ -15,7 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 蓝奏云主页面仓库（v7.1.0——OpenList lanzou 驱动 Cookie 模式规格）。
+ * 蓝奏云主页面仓库（——OpenList lanzou 驱动 Cookie 模式规格）。
  *
  * 规格（OpenList util.go 实证）：
  * - 列表：POST pc.woozooo.com/doupload.php?uid&vei 表单
@@ -52,13 +52,13 @@ class LanzouDriveRepository @Inject constructor(
     @Volatile
     private var sessionCookie: String = ""
 
-    /** Cookie 合并 acw 答案（有挑战期间必带；v0.12 答案存进程级 AcwSession）。 */
+    /** Cookie 合并 acw 答案（有挑战期间必带；答案存进程级 AcwSession）。 */
     private fun cookieWithAcw(): String =
         if (!acwSession.has()) cookie()
         else CookieKit.mergeCookie(cookie(), "acw_sc__v2=${acwSession.current()}")
 
     /**
-     * v0.3：账号账簿快照优先，WebView 罐补缺。
+     * 账号账簿快照优先，WebView 罐补缺。
      *
      * 旧实现只读 WebView CookieManager——「账号」页粘贴的 Cookie
      * 在账簿里已保存，蓝奏仓库却读不到，与百度同款盲区。
@@ -92,7 +92,7 @@ class LanzouDriveRepository @Inject constructor(
             cachedUid = null
             cachedVei = null
             sessionCookie = currentCookie
-            // v0.12：会话页走统一 acw 多轮挑战通道（v0.11 为单轮内联）
+            // 会话页走统一 acw 多轮挑战通道（为单轮内联）
             val page = getWithAcw(
                 "https://pc.woozooo.com/mydisk.php?item=files&action=index",
                 mapOf("User-Agent" to UA),
@@ -127,7 +127,7 @@ class LanzouDriveRepository @Inject constructor(
         }
         val root = JSONObject(body)
         val zt = root.optInt("zt", -1)
-        // v0.14：私有 client 不走全局拦截器——这里手动打日志消除盲区
+        // 私有 client 不走全局拦截器——这里手动打日志消除盲区
         appLog.info(
             "net",
             "[lanzou] POST doupload.php task=${form["task"]} → zt=$zt" +
@@ -144,7 +144,7 @@ class LanzouDriveRepository @Inject constructor(
     override suspend fun listFiles(pdirFid: String): List<DriveFile> =
         withContext(Dispatchers.IO) {
             val (uid, vei) = session()
-            // v7.4.1：蓝奏根目录 folder_id=-1（Home 传 "0" 表根目录）
+            // 蓝奏根目录 folder_id=-1（Home 传 "0" 表根目录）
             val folderId = if (pdirFid == "0") "-1" else pdirFid
             val out = ArrayList<DriveFile>()
             // task=47：文件夹
@@ -272,9 +272,9 @@ class LanzouDriveRepository @Inject constructor(
     }
 
     /**
-     * GET + acw_sc__v2 挑战多轮循环（v0.12——答案存进程级 AcwSession）。
+     * GET + acw_sc__v2 挑战多轮循环（——答案存进程级 AcwSession）。
      *
-     * v0.11 只重试一轮：服务器连续发挑战页（「挑战后仍挑战」）
+     * 只重试一轮：服务器连续发挑战页（「挑战后仍挑战」）
      * 时直接失败。现循环至多 [MAX_ACW_ROUNDS] 轮，每轮用最新
      * arg1 重解答案；连续超限则作废缓存答案并报错（服务器可能
      * 已轮换密钥）。
@@ -301,7 +301,7 @@ class LanzouDriveRepository @Inject constructor(
         ck.takeIf { it.isNotBlank() }?.let { builder.header("Cookie", it) }
         val started = System.currentTimeMillis()
         return client.newCall(builder.build()).execute().use { resp ->
-            // v0.14：私有 client 手动日志（不走全局拦截器，不打就是盲区）
+            // 私有 client 手动日志（不走全局拦截器，不打就是盲区）
             if (!resp.isSuccessful) {
                 appLog.error("net", "[lanzou] GET ${url.takeAfterHost(48)} → HTTP ${resp.code}")
                 throw IllegalStateException("蓝奏云页面 HTTP ${resp.code}")
@@ -333,14 +333,14 @@ class LanzouDriveRepository @Inject constructor(
         return (if (idx >= 0) substring(idx) else "/").take(max)
     }
 
-    // v0.11：UA 公开——下载引擎直链请求必须复用同一 UA（OpenList
+    // UA 公开——下载引擎直链请求必须复用同一 UA（OpenList
     // lanzou Link 规格只带 User-Agent 一项）
     companion object {
         const val UA =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
                     "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
-        /** v0.12：acw 挑战最大循环轮次。 */
+        /** acw 挑战最大循环轮次。 */
         const val MAX_ACW_ROUNDS = 3
     }
 }

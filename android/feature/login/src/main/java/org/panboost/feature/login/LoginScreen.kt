@@ -35,10 +35,10 @@ import org.panboost.core.ui.design.AppTheme
 /**
  * 通用网盘登录屏。
  *
- * v0.38：登录页就是一整块全屏 WebView——尺寸完全由系统 insets 动态决定
+ * 登录页就是一整块全屏 WebView——尺寸完全由系统 insets 动态决定
  * （fillMaxSize + statusBars padding），不再用硬编码顶栏/卡片/按钮去二次渲染。
  *
- * v0.43：凭证采集从「onPageFinished 单次采集」升级为云析（YunX）验证过的
+ * 凭证采集从「onPageFinished 单次采集」升级为云析（YunX）验证过的
  * 「轮询自动检测」架构——游客基线闸门 + 稳定采样 + 真实网络校验 + 校验节流。
  * 关键：只有服务端账号接口确认凭证有效才返回账号页，根治「显示已登录但下载无效」
  * 与游客/中间态 Cookie 被误存。校验由 ViewModel 的 suspend 方法执行。
@@ -54,10 +54,8 @@ fun LoginScreen(
         if (uiState.loggedIn) onLoggedIn()
     }
     LoginScreenContent(
-        panName = viewModel.pan.name,
         panKey = viewModel.pan.key,
         loginUrl = viewModel.pan.loginUrl,
-        homeUrl = viewModel.pan.homeUrl,
         collectDomains = viewModel.pan.domains + loginHost(viewModel.pan.loginUrl),
         authKeys = viewModel.pan.authKeys,
         tokenPan = viewModel.pan.tokenKeys.isNotEmpty(),
@@ -77,10 +75,8 @@ private fun loginHost(loginUrl: String): String = try {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 internal fun LoginScreenContent(
-    panName: String,
     panKey: String = "",
     loginUrl: String,
-    homeUrl: String = "",
     collectDomains: List<String>,
     authKeys: List<String>,
     tokenPan: Boolean = false,
@@ -89,14 +85,14 @@ internal fun LoginScreenContent(
     onToken: suspend (String) -> CredentialVerifier.VerifyResult = { CredentialVerifier.VerifyResult.invalid("noop") },
 ) {
     val context = LocalContext.current
-    // v0.41：按网盘动态选反指纹档位——只切换「呈现档位」，不动手机 IP 与设备真值。
+    // 按网盘动态选反指纹档位——只切换「呈现档位」，不动手机 IP 与设备真值。
     val spoofProfile = remember(panKey) { WebSpoofKit.profileFor(panKey) }
     val loginUa = remember(panKey) {
         WebSpoofKit.userAgentFor(spoofProfile, mobileLikeUa(context))
     }
     var webView by remember { mutableStateOf<WebView?>(null) }
 
-    // v0.43：轮询自动检测（云析架构）——游客基线 + 稳定采样 + 校验节流 + 失败凭证去重。
+    // 轮询自动检测（云析架构）——游客基线 + 稳定采样 + 校验节流 + 失败凭证去重。
     // 登录页已经 loggedIn 时轮询会随 Composable 离开而取消。
     LaunchedEffect(panKey, webView, tokenPan) {
         val view = webView ?: return@LaunchedEffect
@@ -181,15 +177,15 @@ internal fun LoginScreenContent(
                     settings.databaseEnabled = true
                     settings.javaScriptCanOpenWindowsAutomatically = true
                     settings.setSupportMultipleWindows(false)
-                    // v0.41：settings 层反指纹，按档位动态对齐——只动 settings，不注入
-                    // documentStartScript、不改 navigator.webdriver/screen（v0.33 实证会触发风控）。
-                    // v0.43：UA 内核版本对齐（云析实证）——把 UA 的 Chrome 大版本改成内核真实版本，
+                    // settings 层反指纹，按档位动态对齐——只动 settings，不注入页面脚本、
+                    // 不改 navigator.webdriver/screen（实证会触发风控、挤坏验证码）。
+                    // UA 内核版本对齐（云析实证）——把 UA 的 Chrome 大版本改成内核真实版本，
                     // 避免「UA 说 131、内核 155」的矛盾指纹被风控降分；client hints 同步对齐。
                     WebViewSpoofSetup.apply(
                         settings, spoofProfile, loginUa,
                         WebViewSpoofSetup.engineChromeMajor(context),
                     )
-                    // 视口按档位配套：桌面档宽视口+缩放，移动档原生视口；不注入 width=520。
+                    // 视口按档位配套：桌面档宽视口+缩放，移动档原生视口；不硬编码窄视口。
                     val desktop = spoofProfile == WebSpoofKit.Profile.DESKTOP
                     settings.useWideViewPort = desktop
                     settings.loadWithOverviewMode = desktop
@@ -200,7 +196,7 @@ internal fun LoginScreenContent(
                     }
                     CookieManager.getInstance().setAcceptCookie(true)
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                    // v0.43：诊断日志——页面内部 JS/XHR 失败是登录失败真因，WebViewClient 看不到。
+                    // 诊断日志——页面内部 JS/XHR 失败是登录失败真因，WebViewClient 看不到。
                     webChromeClient = object : WebChromeClient() {
                         override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                             if (message.messageLevel() == ConsoleMessage.MessageLevel.WARNING ||
@@ -253,7 +249,7 @@ internal fun LoginScreenContent(
                                     if (msg.isNotEmpty()) Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show()
                                 }
                             }
-                            // v0.43：不再在 onPageFinished 直接采集——统一交给上面的轮询做
+                            // 不再在 onPageFinished 直接采集——统一交给上面的轮询做
                             // （游客基线/稳定采样/真实校验都在轮询里）。
                         }
                     }
@@ -380,7 +376,6 @@ private fun checkBaiduRisk(view: WebView, onRisk: (String) -> Unit) {
 private fun LoginScreenPreview() {
     AppTheme {
         LoginScreenContent(
-            panName = "夸克网盘",
             loginUrl = "https://pan.quark.cn/",
             collectDomains = listOf("quark.cn", "pan.quark.cn"),
             authKeys = listOf("__pus", "__puus"),

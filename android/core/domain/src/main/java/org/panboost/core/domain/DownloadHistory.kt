@@ -3,7 +3,7 @@ package org.panboost.core.domain
 import kotlinx.coroutines.flow.Flow
 
 /**
- * 下载历史条目（v5.0.0：v3.2.8 history.json 原生等价）。
+ * 下载历史条目（history.json 原生等价）。
  */
 data class DownloadHistoryEntry(
     val ts: Long,
@@ -15,10 +15,9 @@ data class DownloadHistoryEntry(
 )
 
 /**
- * 下载历史仓库（v5.0.0）。
+ * 下载历史仓库（）。
  *
- * 实现于 :core:data（JSON 文件持久化）。语义对齐 v3.2.8：
- * - enabled 开关（关闭后不记录，下载照常）
+ * 实现于 :core:data（JSON 文件持久化）。语义对齐 * - enabled 开关（关闭后不记录，下载照常）
  * - 上限 200 条（新条目插队头，超出裁尾）
  * - observeAll：历史屏实时流
  */

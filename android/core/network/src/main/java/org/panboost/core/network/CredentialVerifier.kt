@@ -9,7 +9,7 @@ import okhttp3.Request
 import org.json.JSONObject
 
 /**
- * 登录凭证真实网络校验器（v0.43）。
+ * 登录凭证真实网络校验器（）。
  *
  * 背景：此前登录态判定是纯本地字符串匹配（PanCatalog.authKeys 全部命中即「已登录」），
  * 这是一个**假象**——登录页刚打开时服务端会先种游客 Cookie、登录过程中 Cookie 分多步写入，

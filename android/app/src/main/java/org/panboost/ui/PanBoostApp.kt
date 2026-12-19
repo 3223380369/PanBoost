@@ -43,10 +43,10 @@ import org.panboost.feature.logs.LogsScreen
 import org.panboost.feature.share.ShareScreen
 
 /**
- * 根导航（v0.22：五 Tab + Material 3 Expressive ShortNavigationBar）。
+ * 根导航（五 Tab + Material 3 Expressive ShortNavigationBar）。
  *
  * 导航条换成 Expressive 短导航栏（胶囊指示器 + 弹性空间动效），
- * 页面底色由 AuroraBackdrop 纯色铺底（v0.26 起不用渐变），Scaffold 透明化。
+ * 页面底色由 AuroraBackdrop 纯色铺底（不再用渐变），Scaffold 透明化。
  */
 @Composable
 fun PanBoostApp() {
@@ -57,12 +57,12 @@ fun PanBoostApp() {
     AuroraBackdrop {
         Scaffold(
             containerColor = Color.Transparent,
-            // v0.37：状态栏 inset 由各页 AppTopBar 单独消费一次；外层不再叠加，
+            // 状态栏 inset 由各页 AppTopBar 单独消费一次；外层不再叠加，
             // 否则标题上方空白被算两遍（截图里顶部一大片空白的根因）。
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
                 if (currentDestination?.hierarchy?.any { it.route in tabRoutes } == true) {
-                    // v0.34：Expressive ShortNavigationBar 过高、胶囊横向撑得太宽，
+                    // Expressive ShortNavigationBar 过高、胶囊横向撑得太宽，
                     // 换回标准 NavigationBar——高度更紧凑、5 项均分不拥挤。
                     NavigationBar(
                         modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
@@ -71,8 +71,8 @@ fun PanBoostApp() {
                         tonalElevation = 0.dp,
                     ) {
                         tabs.forEach { tab ->
-                            val selected = currentDestination?.hierarchy
-                                ?.any { it.route == tab.route } == true
+                            val selected = currentDestination.hierarchy
+                                .any { it.route == tab.route }
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = {
@@ -106,7 +106,7 @@ fun PanBoostApp() {
                 navController = navController,
                 startDestination = TAB_SHARE,
                 modifier = Modifier.padding(innerPadding),
-                // v0.23：Tab 切换用短淡入淡出（默认 700ms 长过渡是"切页慢半拍"的主因）
+                // Tab 切换用短淡入淡出（默认 700ms 长过渡是"切页慢半拍"的主因）
                 enterTransition = { fadeIn(tween(140)) },
                 exitTransition = { fadeOut(tween(90)) },
                 popEnterTransition = { fadeIn(tween(140)) },

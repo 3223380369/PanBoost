@@ -4,7 +4,7 @@ import org.json.JSONObject
 import java.util.zip.CRC32
 
 /**
- * Token 会话纯函数集（v0.4：阿里/迅雷/123 Token 采集与解析）。
+ * Token 会话纯函数集（阿里/迅雷/123 Token 采集与解析）。
  *
  * 全部无副作用——单测直接覆盖；仓库层只做 IO 编排。
  */

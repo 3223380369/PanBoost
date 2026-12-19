@@ -14,7 +14,7 @@ import org.panboost.core.domain.DownloadTask
 data class DownloadUiState(
     val tasks: List<DownloadTask> = emptyList(),
     val urlInput: String = "",
-    /** 线程选择（v5.1.0：auto/8~1024，默认 512；v0.15 全局生效）。 */
+    /** 线程选择（auto/8~1024，默认 512；全局生效）。 */
     val threadsChoice: String = "512",
 ) {
     val activeCount: Int
@@ -26,13 +26,13 @@ data class DownloadUiState(
         get() = tasks.isNotEmpty()
 }
 
-/** 意图（v5.0.0 扩展：URL 直链下载）。 */
+/** 意图（扩展：URL 直链下载）。 */
 sealed interface DownloadIntent {
     data object StartMockDownload : DownloadIntent
     data object StartUrlDownload : DownloadIntent
     data class UrlChanged(val url: String) : DownloadIntent
 
-    /** 线程选择切换（v5.1.0）。 */
+    /** 线程选择切换（）。 */
     data class ThreadsChanged(val choice: String) : DownloadIntent
     data class Cancel(val taskId: String) : DownloadIntent
     data class Retry(val taskId: String) : DownloadIntent

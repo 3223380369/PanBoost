@@ -3,7 +3,7 @@ package org.panboost.feature.share
 import org.panboost.core.domain.ShareFile
 
 /**
- * 分享屏 UiState（v4.2.0 MVI）。
+ * 分享屏 UiState（MVI）。
  *
  * files 为解析结果；selected 为勾选集（按 url 去重）；
  * resolving 标记解析中（防重复点击）；snackbar 一次性消息。
@@ -15,9 +15,9 @@ data class ShareUiState(
     val files: List<ShareFile> = emptyList(),
     val selected: Set<String> = emptySet(),
     val snackbar: String? = null,
-    /** v0.23：换链完成后由界面跳转下载页（不再一点按钮就跳走，等直链到手再走）。 */
+    /** 换链完成后由界面跳转下载页（不再一点按钮就跳走，等直链到手再走）。 */
     val openDownload: Boolean = false,
-    /** v0.23：正在把所选条目换成直链（百度转存取链可能几秒）。 */
+    /** 正在把所选条目换成直链（百度转存取链可能几秒）。 */
     val downloading: Boolean = false,
 ) {
     val selectedCount: Int get() = selected.size

@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import org.panboost.core.ui.design.AuroraPalette as C
 
 /**
- * 极光 · 表现力主题（v0.22 / Material 3 Expressive）。
+ * 极光 · 表现力主题（/ Material 3 Expressive）。
  *
  * 在原有 Aurora 色板之上补齐 M3 Expressive 的完整角色色：
  * - surfaceContainer* 五级色调（替代"白卡片 + 描边"的旧层次，改用色调分层）

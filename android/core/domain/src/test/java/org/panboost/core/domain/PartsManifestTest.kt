@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 控制文件单测（v7.8.0）。
+ * 控制文件单测（）。
  *
  * 重点覆盖两个"看起来能续传、实际会拼出错位文件"的场景：
  * 块计划变化、文件被替换。

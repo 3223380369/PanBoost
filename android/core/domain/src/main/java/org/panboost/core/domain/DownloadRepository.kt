@@ -19,6 +19,6 @@ interface DownloadRepository {
     fun enqueue(task: DownloadTask)
     fun observeAll(): Flow<List<DownloadTask>>
     fun cancel(taskId: String)
-    /** v5.3.3：重试传完整任务（原 URL/文件名/线程）——修复"重试变模拟下载"。 */
+    /** 重试传完整任务（原 URL/文件名/线程）——修复"重试变模拟下载"。 */
     fun retry(task: DownloadTask)
 }

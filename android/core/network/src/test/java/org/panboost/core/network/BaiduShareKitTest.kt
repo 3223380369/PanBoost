@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 百度分享纯函数单测（v0.23）。
+ * 百度分享纯函数单测（）。
  *
  * 覆盖：链接/提取码提取、randsk 解码、错误码文案（提取码/列表/转存）、
  * 列表响应解析、转存响应解析（含 errno=12 归一）。

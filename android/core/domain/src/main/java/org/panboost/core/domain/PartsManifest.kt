@@ -1,7 +1,7 @@
 package org.panboost.core.domain
 
 /**
- * 分片续传控制文件（v7.8.0）。
+ * 分片续传控制文件（）。
  *
  * 对应 aria2 的 `.aria2` 控制文件（version + infoHash + pieceLength +
  * totalLength + bitfield）、N_m3u8DL-RE 的 `*.meta`、okdownload 的

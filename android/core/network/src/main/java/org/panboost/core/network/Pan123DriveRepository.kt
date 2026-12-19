@@ -16,7 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 123云盘仓库（v0.4：Web 端 authorToken 直连）。
+ * 123云盘仓库（Web 端 authorToken 直连）。
  *
  * 端点与签名经 alist / OpenList drivers/123 源码核实（两分支实现一致）：
  * - 列表：GET https://yun.123pan.com/b/api/file/list/new（Page/Next 分页，

@@ -16,11 +16,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 多网盘 Cookie 存储（v4.3.0：v3.2.8 多网盘账簿原生重建）。
+ * 多网盘 Cookie 存储（多网盘账簿原生重建）。
  *
  * SharedPreferences 单文件多 key（pan_key → cookie 串）；
  * 版本号自增触发 StateFlow 重发——账号页/登录屏实时刷新。
- * 夸克旧字段（v4.0~v4.2 单网盘时代）自动迁移到新 key。
+ * 夸克旧字段（~单网盘时代）自动迁移到新 key。
  */
 @Singleton
 class MultiPanCookieStore @Inject constructor(
@@ -33,7 +33,7 @@ class MultiPanCookieStore @Inject constructor(
     val version: StateFlow<Int> = _version.asStateFlow()
 
     init {
-        // v4.2 迁移：旧单网盘字段 quark → cookies:quark
+        // 迁移：旧单网盘字段 quark → cookies:quark
         val legacy = prefs.getString("quark", null)
         if (legacy != null) {
             prefs.edit()
@@ -62,7 +62,7 @@ class MultiPanCookieStore @Inject constructor(
 
     override fun setCookie(panKey: String, cookie: String) {
         prefs.edit().putString(cookieKey(panKey), cookie).apply()
-        // v0.3：粘贴/登录得到的 Cookie 同步注入 WebView 罐——否则
+        // 粘贴/登录得到的 Cookie 同步注入 WebView 罐——否则
         // 百度等直接读 WebView 的仓库会拿到空串（账号页已登录、
         // 网盘页却 401 的根因）。
         syncWebView(panKey, cookie)
@@ -102,7 +102,7 @@ class MultiPanCookieStore @Inject constructor(
 
     override fun isVerified(panKey: String, cookie: String?): Boolean {
         val pan = PanCatalog.byKey(panKey) ?: return false
-        // v0.4：Token 型网盘——有 Token 即视为已登录
+        // Token 型网盘——有 Token 即视为已登录
         if (pan.tokenKeys.isNotEmpty() && !getToken(panKey).isNullOrBlank()) return true
         val keys = pan.authKeys
         if (keys.isEmpty() || cookie.isNullOrEmpty()) return false

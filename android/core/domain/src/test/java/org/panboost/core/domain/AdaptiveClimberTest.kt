@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 自适应并发控制器单测（v0.16）。
+ * 自适应并发控制器单测（）。
  *
  * 覆盖四态主干：慢启动翻倍、吞吐爬山三态（涨/跌/平）、
  * 限流退避+自动恢复、收尾保护。

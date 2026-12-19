@@ -8,7 +8,7 @@ import javax.inject.Singleton
 import kotlin.random.Random
 
 /**
- * 网盘 API 节流——per-host 最小间隔 + 随机抖动（v0.12）。
+ * 网盘 API 节流——per-host 最小间隔 + 随机抖动（）。
  *
  * 动机：旧实现 Dispatcher maxRequestsPerHost=1024，列目录翻页/
  * 全网盘实测可以毫秒级连发同一网盘 API——真人绝无此节奏，

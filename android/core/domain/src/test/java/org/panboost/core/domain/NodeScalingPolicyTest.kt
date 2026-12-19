@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 节点扩容策略单测（v0.18）。
+ * 节点扩容策略单测（）。
  *
  * 核心命题：**并行度的瓶颈是 CDN 节点数，不是连接数**。
  * 直链数 = 独立带宽源数量，总吞吐 ≈ N × 单节点吞吐。
@@ -131,7 +131,7 @@ class NodeScalingPolicyTest {
     fun `每节点连接数按节点数均摊`() {
         // 512 并发摊到 16 节点 → 每节点 32 路
         assertEquals(32, NodeScalingPolicy.connectionsPerNode(512, 16))
-        // 512 并发摊到 4 节点 → 每节点 128 路（v0.16 的过度订阅状态）
+        // 512 并发摊到 4 节点 → 每节点 128 路（的过度订阅状态）
         assertEquals(128, NodeScalingPolicy.connectionsPerNode(512, 4))
         // 节点数为 0 不炸
         assertTrue(NodeScalingPolicy.connectionsPerNode(512, 0) > 0)

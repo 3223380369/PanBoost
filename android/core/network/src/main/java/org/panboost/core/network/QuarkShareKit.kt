@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 夸克分享链路纯函数工具（v8.0.0）。
+ * 夸克分享链路纯函数工具（）。
  *
  * 把"转存请求体构造 / 任务状态解析 / 直链提取"做成无副作用纯函数，
  * 这样即便端到端链路需要用户 Cookie（沙箱无法全链路实测），
