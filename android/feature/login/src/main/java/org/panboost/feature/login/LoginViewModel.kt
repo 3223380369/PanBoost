@@ -18,16 +18,17 @@ import org.panboost.core.network.TokenKit
 import javax.inject.Inject
 
 /**
- * 通用网盘登录 ViewModel（真实校验改造）。
+ * 通用网盘登录 ViewModel。
  *
- * 核心变化：登录态不再靠「Cookie 特征键本地匹配」这种假象判定，
- * 而是经 [CredentialVerifier] 用服务端账号接口**实测**候选凭证——
- * 只有服务端确认可用才入库 + loggedIn=true。这是云析（YunX）验证过的正解，
- * 根治「账号页显示已登录、实际下载时凭证无效」以及「游客/中间态 Cookie 被误存」。
+ * 入库判定对齐云析（YunX）架构：**本地形态检查通过即入库**，网络接口校验降级为
+ * 后台软校验（只取昵称 / 打诊断日志），成败都不阻断登录、不清除凭证。
  *
- * 并发与重试：
- * - [LoginUiState.verifying] 在途时登录页暂停轮询与手动保存，避免并发重复写库。
- * - VerifyResult.conclusive=false（网络异常）不判失败，允许凭证变化/超时后重试。
+ * 为什么不用网络校验当准入闸门：账号信息接口（account/info 等）对 UA、签名、
+ * 请求来源敏感，接口一改版或 UA 不匹配就返回失败——若以此为准，用户明明在网页
+ * 登录成功，凭证却被判无效、写不回 App。云析能可靠登录正是因为它只认本地形态
+ * + 稳定采样，网络校验仅用于取昵称（失败时用默认昵称照常入库）。
+ *
+ * 防中间态靠登录页轮询层的「游客基线 + 稳定采样 + 校验节流」，不靠网络闸门。
  */
 @HiltViewModel
 class LoginViewModel @Inject constructor(
@@ -44,7 +45,7 @@ class LoginViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
-    /** 已有凭证（历史登录）后台复验——失效的不让直接进。 */
+    /** 已有凭证（历史登录）直接放行；后台软校验只更新徽标，不清除凭证。 */
     fun checkExistingLogin() {
         if (_uiState.value.loggedIn || _uiState.value.verifying) return
         val hasCred = if (pan.tokenKeys.isNotEmpty()) {
@@ -53,24 +54,13 @@ class LoginViewModel @Inject constructor(
             !accounts.getCookie(panKey).isNullOrBlank()
         }
         if (!hasCred) return
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(verifying = true)
-            val result = verifyStored()
-            _uiState.value = if (result.ok) {
-                _uiState.value.copy(loggedIn = true, verifying = false, verified = true)
-            } else {
-                if (result.conclusive) {
-                    accounts.remove(panKey)
-                    appLog.warn("login", "[$panKey] 历史凭证实测失效，已清除：${result.detail}")
-                }
-                _uiState.value.copy(verifying = false)
-            }
-        }
+        _uiState.value = _uiState.value.copy(loggedIn = true, verified = true)
+        softVerifyStored()
     }
 
     /**
-     * WebView 采集到的 Cookie → 真实校验 → 通过才入库。
-     * @return 校验结果（登录页据此决定是否停止轮询/返回账号页）。
+     * WebView 采集到的 Cookie → 本地形态检查通过即入库 → 后台软校验取昵称。
+     * @return 是否入库成功（登录页据此决定是否停止轮询/返回账号页）。
      */
     suspend fun onLoginCookie(cookie: String): CredentialVerifier.VerifyResult {
         if (_uiState.value.loggedIn) return CredentialVerifier.VerifyResult.valid("已登录")
@@ -78,22 +68,16 @@ class LoginViewModel @Inject constructor(
         if (clean.isBlank() || !isPlausibleCookie(clean)) {
             return CredentialVerifier.VerifyResult.invalid("Cookie 未满足特征键")
         }
-        _uiState.value = _uiState.value.copy(verifying = true)
-        appLog.info("login", "[$panKey] Cookie 候选 ${clean.length} 字，实测校验中…")
-        val result = verifier.verifyCookie(panKey, clean)
-        _uiState.value = _uiState.value.copy(verifying = false)
-        if (result.ok) {
-            accounts.setCookie(panKey, clean)
-            _uiState.value = LoginUiState(loggedIn = true, verified = true)
-            appLog.info("login", "[$panKey] Cookie 实测有效，已入库（${result.detail}）")
-        } else {
-            appLog.warn("login", "[$panKey] Cookie 未通过校验（${result.detail}, conclusive=${result.conclusive}）")
-        }
-        return result
+        // 形态通过：立即入库（对齐云析 isValidCookie 即存）
+        accounts.setCookie(panKey, clean)
+        _uiState.value = LoginUiState(loggedIn = true, verified = true)
+        appLog.info("login", "[$panKey] Cookie 形态通过，已入库（${clean.length} 字）")
+        softVerifyCookie(clean)
+        return CredentialVerifier.VerifyResult.valid("Cookie 已入库")
     }
 
     /**
-     * Token 型网盘采集：解析 storage JSON → 真实校验 → 通过才入库。
+     * Token 型网盘采集：解析 storage JSON → 解析出令牌即入库 → 后台软校验。
      */
     suspend fun onLoginToken(storageJson: String): CredentialVerifier.VerifyResult {
         if (_uiState.value.loggedIn) return CredentialVerifier.VerifyResult.valid("已登录")
@@ -106,22 +90,15 @@ class LoginViewModel @Inject constructor(
             )
             return CredentialVerifier.VerifyResult.invalid("Token 解析失败")
         }
-        _uiState.value = _uiState.value.copy(verifying = true)
-        appLog.info("login", "[$panKey] Token 候选 ${token.length} 字，实测校验中…")
-        val result = verifier.verifyToken(panKey, token)
-        _uiState.value = _uiState.value.copy(verifying = false)
-        if (result.ok) {
-            accounts.setToken(panKey, token)
-            _uiState.value = LoginUiState(loggedIn = true, verified = true)
-            appLog.info("login", "[$panKey] Token 实测有效，已入库（${result.detail}）")
-        } else {
-            appLog.warn("login", "[$panKey] Token 未通过校验（${result.detail}, conclusive=${result.conclusive}）")
-        }
-        return result
+        accounts.setToken(panKey, token)
+        _uiState.value = LoginUiState(loggedIn = true, verified = true)
+        appLog.info("login", "[$panKey] Token 解析成功，已入库（${token.length} 字）")
+        softVerifyToken(token)
+        return CredentialVerifier.VerifyResult.valid("Token 已入库")
     }
 
     /**
-     * 手动粘贴凭证兜底：同样经真实校验（避免存进去一个坏凭证）。
+     * 手动粘贴凭证兜底：形态/解析通过即入库。
      * @return 是否成功入库。
      */
     suspend fun onManualCredential(raw: String): Boolean {
@@ -144,48 +121,63 @@ class LoginViewModel @Inject constructor(
                 appLog.warn("login", "[$panKey] 手动粘贴 Token 解析失败（${value.take(60)}）")
                 false
             } else {
-                val result = verifier.verifyToken(panKey, token)
-                if (result.ok) {
-                    accounts.setToken(panKey, token)
-                    _uiState.value = LoginUiState(loggedIn = true, verified = true)
-                    appLog.info("login", "[$panKey] 手动粘贴 Token 实测有效")
-                    true
-                } else {
-                    appLog.warn("login", "[$panKey] 手动粘贴 Token 校验失败：${result.detail}")
-                    false
-                }
+                accounts.setToken(panKey, token)
+                _uiState.value = LoginUiState(loggedIn = true, verified = true)
+                appLog.info("login", "[$panKey] 手动粘贴 Token 已入库")
+                softVerifyToken(token)
+                true
             }
         } else {
             val cookie = CookieKit.sanitize(value)
-            if (cookie.isEmpty()) {
-                appLog.warn("login", "[$panKey] 手动粘贴 Cookie 解析为空")
+            if (cookie.isEmpty() || !isPlausibleCookie(cookie)) {
+                appLog.warn("login", "[$panKey] 手动粘贴 Cookie 形态不通过")
                 false
             } else {
-                val result = verifier.verifyCookie(panKey, cookie)
-                if (result.ok) {
-                    accounts.setCookie(panKey, cookie)
-                    _uiState.value = LoginUiState(loggedIn = true, verified = true)
-                    appLog.info("login", "[$panKey] 手动粘贴 Cookie 实测有效")
-                    true
-                } else {
-                    appLog.warn("login", "[$panKey] 手动粘贴 Cookie 校验失败：${result.detail}")
-                    false
-                }
+                accounts.setCookie(panKey, cookie)
+                _uiState.value = LoginUiState(loggedIn = true, verified = true)
+                appLog.info("login", "[$panKey] 手动粘贴 Cookie 已入库")
+                softVerifyCookie(cookie)
+                true
             }
         }
     }
 
-    /** 校验已存储的凭证（复验历史登录）。 */
-    private suspend fun verifyStored(): CredentialVerifier.VerifyResult = when {
-        pan.tokenKeys.isNotEmpty() -> {
-            val token = accounts.getToken(panKey).orEmpty()
-            if (token.isBlank()) CredentialVerifier.VerifyResult.invalid("无 Token")
-            else verifier.verifyToken(panKey, token)
+    // ---------- 后台软校验：只打诊断日志，不阻断登录、不清除凭证 ----------
+
+    private fun softVerifyCookie(cookie: String) {
+        viewModelScope.launch {
+            val result = verifier.verifyCookie(panKey, cookie)
+            if (result.ok) {
+                appLog.info("login", "[$panKey] 软校验：登录态有效（${result.detail}）")
+            } else {
+                appLog.warn("login", "[$panKey] 软校验未通过（${result.detail}, conclusive=${result.conclusive}）" +
+                    "——凭证已入库，若下载失败请粘贴有效凭证")
+            }
         }
-        else -> {
-            val cookie = accounts.getCookie(panKey).orEmpty()
-            if (cookie.isBlank()) CredentialVerifier.VerifyResult.invalid("无 Cookie")
-            else verifier.verifyCookie(panKey, cookie)
+    }
+
+    private fun softVerifyToken(token: String) {
+        viewModelScope.launch {
+            val result = verifier.verifyToken(panKey, token)
+            if (result.ok) {
+                appLog.info("login", "[$panKey] 软校验：令牌有效（${result.detail}）")
+            } else {
+                appLog.warn("login", "[$panKey] 软校验未通过（${result.detail}, conclusive=${result.conclusive}）" +
+                    "——凭证已入库，若下载失败请粘贴有效凭证")
+            }
+        }
+    }
+
+    private fun softVerifyStored() {
+        viewModelScope.launch {
+            val result = if (pan.tokenKeys.isNotEmpty()) {
+                val token = accounts.getToken(panKey).orEmpty()
+                if (token.isBlank()) return@launch else verifier.verifyToken(panKey, token)
+            } else {
+                val cookie = accounts.getCookie(panKey).orEmpty()
+                if (cookie.isBlank()) return@launch else verifier.verifyCookie(panKey, cookie)
+            }
+            appLog.info("login", "[$panKey] 历史凭证后台软校验：${result.detail}")
         }
     }
 

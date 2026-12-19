@@ -28,6 +28,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import org.panboost.core.network.CredentialVerifier
 import org.panboost.core.network.WebSpoofKit
 import org.panboost.core.ui.design.AppTheme
@@ -59,7 +60,6 @@ fun LoginScreen(
         collectDomains = viewModel.pan.domains + loginHost(viewModel.pan.loginUrl),
         authKeys = viewModel.pan.authKeys,
         tokenPan = viewModel.pan.tokenKeys.isNotEmpty(),
-        verifying = uiState.verifying,
         onCookie = { viewModel.onLoginCookie(it) },
         onToken = { viewModel.onLoginToken(it) },
     )
@@ -80,7 +80,6 @@ internal fun LoginScreenContent(
     collectDomains: List<String>,
     authKeys: List<String>,
     tokenPan: Boolean = false,
-    verifying: Boolean = false,
     onCookie: suspend (String) -> CredentialVerifier.VerifyResult = { CredentialVerifier.VerifyResult.invalid("noop") },
     onToken: suspend (String) -> CredentialVerifier.VerifyResult = { CredentialVerifier.VerifyResult.invalid("noop") },
 ) {
@@ -112,11 +111,10 @@ internal fun LoginScreenContent(
         while (true) {
             delay(pollMs)
             val v = webView ?: continue
-            if (verifying) continue // 校验在途：暂停采样，避免并发重复写库
 
             // 采样候选凭证：Cookie 型读 CookieManager，Token 型读 storage
             val candidate = if (tokenPan) {
-                captureTokenSync(v, panKey)
+                captureToken(v, panKey)
             } else {
                 collectCookie(collectDomains).orEmpty()
             }
@@ -289,25 +287,21 @@ private fun collectCookie(domains: List<String>): String? {
 }
 
 /**
- * Token 型网盘同步采集：扫 localStorage + sessionStorage 全部键值，原样 JSON 回传。
- * 轮询里同步调用——evaluateJavascript 的回调在 WebView 线程，这里用一个简洁的
- * 阻塞等待把它转成同步（轮询已经在后台协程里，阻塞不卡 UI）。
+ * Token 型网盘采集：扫 localStorage + sessionStorage 全部键值，原样 JSON 回传。
+ *
+ * 必须挂起式实现：evaluateJavascript 的回调在主线程执行，而轮询 LaunchedEffect 也在主线程。
+ * 旧版用 CountDownLatch.await 阻塞主线程等回调 → 主线程自己把自己堵死 → 回调永远不执行，
+ * 只能等超时返回空值，且每轮冻结主线程 2 秒（卡顿 + token 永远采不到的根因）。
+ * 改用 suspendCancellableCoroutine：挂起协程（非阻塞），回调恢复，主线程全程流畅。
  */
-private fun captureTokenSync(view: WebView, panKey: String): String {
-    var result = ""
-    val latch = java.util.concurrent.CountDownLatch(1)
-    view.evaluateJavascript(TOKEN_SCAN_JS) { raw ->
-        val payload = raw?.trim()?.trim('"') ?: ""
-        result = if (payload.isNotBlank() && payload != "{}" && payload != "\"{}\"") payload else ""
-        latch.countDown()
+private suspend fun captureToken(view: WebView, panKey: String): String =
+    suspendCancellableCoroutine { cont ->
+        view.evaluateJavascript(TOKEN_SCAN_JS) { raw ->
+            val payload = raw?.trim()?.trim('"') ?: ""
+            val result = if (payload.isNotBlank() && payload != "{}" && payload != "\"{}\"") payload else ""
+            if (cont.isActive) cont.resume(result) {}
+        }
     }
-    try {
-        latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
-    } catch (_: InterruptedException) {
-        Thread.currentThread().interrupt()
-    }
-    return result
-}
 
 /** 通用 storage 扫描脚本：返回键值平面对象 JSON。 */
 private const val TOKEN_SCAN_JS = """
